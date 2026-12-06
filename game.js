@@ -160,8 +160,16 @@ function toast(s){const el=ui('toast');el.textContent=s;el.classList.add('show')
 function start(){if(state.finished)reset();totalLaps=currentLevel.laps;state.running=true;state.paused=false;ui('start-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('status').textContent='RACE IN PROGRESS';state.last=performance.now();}
 function pause(){if(!state.running||state.finished)return;state.paused=!state.paused;ui('pause-screen').classList.toggle('hidden',!state.paused);ui('status').textContent=state.paused?'PAUSED':'RACE IN PROGRESS';state.last=performance.now();}
 function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.lap=1;state.time=0;botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=currentLevel.ai+i*2.2;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / '+totalLaps+'</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
-function finish(){state.finished=true;state.running=false;if(currentLevel.id>=unlockedLevel()&&currentLevel.id<12)localStorage.setItem('lavieUnlockedLevel',String(currentLevel.id+1));ui('finish-screen').classList.remove('hidden');const rank=rankOfPlayer();ui('finish-title').textContent=rank===1?'YOU WIN!':'RACE COMPLETE';ui('finish-copy').textContent='Finished in '+formatTime(state.time)+' · Position '+rank+' of 4'+(currentLevel.id<12?' · Next level unlocked!':' · World Tour complete!');ui('status').textContent='FINISHED';}
+function finish(){state.finished=true;state.running=false;updateResults();if(currentLevel.id>=unlockedLevel()&&currentLevel.id<12)localStorage.setItem('lavieUnlockedLevel',String(currentLevel.id+1));ui('finish-screen').classList.remove('hidden');const rank=rankOfPlayer();ui('finish-title').textContent=rank===1?'YOU WIN!':'RACE COMPLETE';ui('finish-copy').textContent='Finished in '+formatTime(state.time)+' · Position '+rank+' of 4'+(currentLevel.id<12?' · Next level unlocked!':' · World Tour complete!');ui('status').textContent='FINISHED';}
 function rankOfPlayer(){return 1+botState.filter(b=>b.distance>state.distance).length;}
+function updateResults(){
+ const rank=rankOfPlayer();
+ ui('results-message').textContent=rank===1?'Victory! You finished ahead of the AI rivals.':'Race completed. Keep practicing to improve your position.';
+ ui('result-position').textContent=rank+' / 4';
+ ui('result-time').textContent=formatTime(state.time);
+ ui('result-track').textContent=currentLevel.name;
+ ui('result-car').textContent=selectedCar.name;
+}
 function formatTime(t){const m=Math.floor(t/60),s=Math.floor(t%60),ms=Math.floor((t%1)*1000);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(ms).padStart(3,'0');}
 function update(dt){
  if(state.running&&!state.paused&&!state.finished){
@@ -217,7 +225,25 @@ function closeGarage(){ui('garage-screen').classList.add('hidden');}
 function applySelectedCar(){scene.remove(player);player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);scene.add(player);placeCar(player,state.distance,state.lane);}
 ui('level-btn').onclick=openLevels;ui('close-levels').onclick=()=>ui('level-screen').classList.add('hidden');ui('confirm-level').onclick=confirmLevel;ui('garage-btn').onclick=openGarage;ui('close-garage').onclick=closeGarage;ui('confirm-car').onclick=()=>{applySelectedCar();closeGarage();toast(selectedCar.name+' SELECTED');};
 ui('start-btn').onclick=()=>{applySelectedCar();start();};ui('resume-btn').onclick=pause;ui('pause-btn').onclick=pause;ui('restart-btn').onclick=reset;ui('again-btn').onclick=reset;
-ui('sound-btn').onclick=()=>toast('Engine audio will be added in a later update.');
+ui('sound-btn').onclick=()=>toast('Engine audio is not available yet.');
+function closeUtilityScreens(){['level-screen','garage-screen','settings-screen','results-screen'].forEach(id=>ui(id).classList.add('hidden'));}
+function setActiveTab(tab){document.querySelectorAll('.game-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));}
+document.querySelectorAll('.game-tab').forEach(button=>button.addEventListener('click',()=>{
+ const tab=button.dataset.tab;closeUtilityScreens();setActiveTab(tab);
+ if(tab==='race'){if(!state.running||state.paused)ui('start-screen').classList.remove('hidden');else ui('start-screen').classList.add('hidden');}
+ if(tab==='tracks'){ui('start-screen').classList.add('hidden');openLevels();}
+ if(tab==='garage'){ui('start-screen').classList.add('hidden');openGarage();}
+ if(tab==='settings'){ui('start-screen').classList.add('hidden');ui('settings-screen').classList.remove('hidden');}
+ if(tab==='results'){ui('start-screen').classList.add('hidden');ui('results-screen').classList.remove('hidden');}
+}));
+['close-settings','settings-done'].forEach(id=>ui(id).addEventListener('click',()=>{ui('settings-screen').classList.add('hidden');setActiveTab('race');if(!state.running)ui('start-screen').classList.remove('hidden');}));
+['close-results'].forEach(id=>ui(id).addEventListener('click',()=>{ui('results-screen').classList.add('hidden');setActiveTab('race');if(!state.running)ui('start-screen').classList.remove('hidden');}));
+ui('results-race').onclick=()=>{ui('results-screen').classList.add('hidden');setActiveTab('race');if(!state.running)ui('start-screen').classList.remove('hidden');};
+ui('graphics-quality').addEventListener('change',e=>{
+ const ratio=e.target.value==='low'?.8:e.target.value==='high'?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1.15);
+ renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);
+ toast('GRAPHICS: '+e.target.value.toUpperCase());
+});
 renderGarage();renderLevels();
 let lastFrame=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;state.gas=!!(keys.ArrowUp||keys.KeyW);state.brake=!!(keys.ArrowDown||keys.KeyS);state.steer=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0);state.hand=!!keys.Space;update(dt);renderer.render(scene,camera);}
