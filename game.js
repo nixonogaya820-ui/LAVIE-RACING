@@ -36,26 +36,81 @@ const trackLevels=[
 {id:11,name:"VOLCANO RING",road:"Volcanic road",rx:54,rz:20,width:9,ground:0x4b3935,roadColor:0x292729,sky:0x9c6554,ai:67,grip:.76,laps:5,desc:"Demanding high-speed bends"},
 {id:12,name:"LEGENDS GP",road:"Championship circuit",rx:45,rz:33,width:8,ground:0x3d5147,roadColor:0x20262d,sky:0x7d91a4,ai:74,grip:.73,laps:5,desc:"The ultimate racing challenge"}
 ];
-let currentLevel=trackLevels[0],rx=43,rz=27,roadWidth=13,trackLength=2*Math.PI*Math.sqrt((rx*rx+rz*rz)/2);
-const unlockedLevel=()=>Math.max(1,Number(localStorage.getItem("lavieUnlockedLevel")||1));
+let currentLevel=trackLevels[0],roadWidth=13,trackLength=1,trackCurve=null;
 function buildTrack(level){
- currentLevel=level;rx=level.rx;rz=level.rz;roadWidth=level.width;trackLength=2*Math.PI*Math.sqrt((rx*rx+rz*rz)/2);
- while(trackGroup.children.length){const o=trackGroup.children.pop();o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}
- scene.background=new THREE.Color(level.sky);scene.fog=new THREE.Fog(level.sky,85,230);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(level.ground));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;trackGroup.add(ground);
- const shape=new THREE.Shape();shape.absellipse(0,0,rx+roadWidth/2,rz+roadWidth/2,0,Math.PI*2,false,0);
- const hole=new THREE.Path();hole.absellipse(0,0,rx-roadWidth/2,rz-roadWidth/2,0,Math.PI*2,true,0);shape.holes.push(hole);
- const road=new THREE.Mesh(new THREE.ShapeGeometry(shape,180),mat(level.roadColor));road.rotation.x=-Math.PI/2;road.position.y=.015;trackGroup.add(road);
- function ring(a,b,y,color,thick=.18){const pts=[];for(let i=0;i<=220;i++){const t=i/220*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(t)*a,y,Math.sin(t)*b));}trackGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),220,thick,5,true),mat(color)));}
- ring(rx+roadWidth/2-.3,rz+roadWidth/2-.3,.12,0xe6e0cf);ring(rx-roadWidth/2+.3,rz-roadWidth/2+.3,.12,0xe6e0cf);ring(rx,rz,.055,level.id===6?0x8b75ff:0xd6d9d4,.055);
- for(let i=0;i<90;i++){const t=i/90*Math.PI*2,d=new THREE.Mesh(new THREE.BoxGeometry(2.1,.035,.13),mat(0xe7e8df));d.position.set(Math.cos(t)*rx,.09,Math.sin(t)*rz);d.rotation.y=-t;trackGroup.add(d);}
- for(let i=0;i<12;i++){const tile=new THREE.Mesh(new THREE.BoxGeometry(.9,.06,.9),mat(i%2?0x20232a:0xf5f5ed));tile.position.set(-rx+roadWidth/2-.2,.14,-roadWidth/2+i*.9);trackGroup.add(tile);}
- const trees=level.id===2||level.id===6?16:42;
- for(let i=0;i<trees;i++){const t=i/trees*Math.PI*2;for(const side of [-1,1]){const x=Math.cos(t)*(rx+roadWidth/2+9),z=Math.sin(t)*(rz+roadWidth/2+9),h=3+Math.random()*3;
- if(level.id===2||level.id===6){const building=new THREE.Mesh(new THREE.BoxGeometry(4,8+Math.random()*14,4),mat(level.id===6?0x343b68:0x626b78));building.position.set(x,h+5,z);trackGroup.add(building);}
- else{const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,h,5),mat(0x63472f));trunk.position.set(x,h/2,z);trackGroup.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.5,3.2,6),mat(level.id===3||level.id===7||level.id===11?0x796044:level.id===9?0xdce8ec:0x244d39));crown.position.set(x,h+1,z);trackGroup.add(crown);}
- }}
- if(level.id===1||level.id===10){const water=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x397e98,.55));water.rotation.x=-Math.PI/2;water.position.set(0,-.18,-190);trackGroup.add(water);}
+ currentLevel=level;roadWidth=level.width;
+ while(trackGroup.children.length){
+  const o=trackGroup.children[0];trackGroup.remove(o);
+  if(o.geometry)o.geometry.dispose();
+  if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else if(o.material)o.material.dispose();
+ }
+ scene.background=new THREE.Color(level.sky);scene.fog=new THREE.Fog(level.sky,95,260);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(650,650),mat(level.ground));ground.rotation.x=-Math.PI/2;ground.position.y=-.2;trackGroup.add(ground);
+ // A proper winding circuit, with straights, tight corners and sweeping bends.
+ const templates=[
+  [[-52,-18],[-43,-39],[-18,-43],[8,-37],[38,-33],[55,-15],[48,8],[32,29],[5,39],[-23,34],[-48,19],[-57,0]],
+  [[-48,-25],[-22,-40],[5,-35],[23,-20],[48,-23],[56,1],[36,17],[17,38],[-12,35],[-32,20],[-54,14],[-59,-5]],
+  [[-55,-8],[-38,-32],[-8,-39],[16,-28],[43,-38],[57,-14],[39,5],[47,28],[17,40],[-10,30],[-36,39],[-55,17]]
+ ];
+ const template=templates[(level.id-1)%templates.length];
+ const sx=level.id===5||level.id===11?1.12:level.id===8?.9:1;
+ const sz=level.id===4||level.id===8?1.12:level.id===6?.92:1;
+ const pts=template.map(([x,z],i)=>new THREE.Vector3(x*sx+(i%3===0?level.id%3:0),0,z*sz));
+ trackCurve=new THREE.CatmullRomCurve3(pts,true,"catmullrom",.42);
+ trackLength=trackCurve.getLength();
+ const segments=240,half=roadWidth/2;
+ const positions=[],indices=[];
+ for(let i=0;i<=segments;i++){
+  const u=i/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u);
+  const n=new THREE.Vector3(-t.z,0,t.x).normalize();
+  positions.push(p.x+n.x*half,.035,p.z+n.z*half,p.x-n.x*half,.035,p.z-n.z*half);
+  if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
+ }
+ const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
+ const road=new THREE.Mesh(roadGeo,mat(level.roadColor,.94));road.rotation.x=0;road.receiveShadow=true;trackGroup.add(road);
+ const lineMat=mat(0xf0eee2,.7),edgeMat=mat(0xfff6d5,.7);
+ function ribbon(offset,width,y,material){
+  const v=[],idx=[];
+  for(let i=0;i<=segments;i++){const u=i/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize(),a=offset-width/2,b=offset+width/2;v.push(p.x+n.x*a,y,p.z+n.z*a,p.x+n.x*b,y,p.z+n.z*b);if(i<segments){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3);}}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();trackGroup.add(new THREE.Mesh(g,material));
+ }
+ ribbon(-half+.28,.22,.09,edgeMat);ribbon(half-.28,.22,.09,edgeMat);
+ // Broken white centre line for clear lane guidance.
+ for(let i=0;i<segments;i+=6){
+  const u=(i+1)/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+  const g=new THREE.BoxGeometry(.16,.035,2.2),dash=new THREE.Mesh(g,lineMat);
+  dash.position.set(p.x,.105,p.z);dash.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(dash);
+ }
+ // Start/finish stripe across the full road.
+ const startP=trackCurve.getPointAt(0),startT=trackCurve.getTangentAt(0),startN=new THREE.Vector3(-startT.z,0,startT.x).normalize();
+ for(let i=0;i<12;i++){const tile=new THREE.Mesh(new THREE.BoxGeometry(roadWidth/12,.045,1.1),mat(i%2?0x17191e:0xf5f5f1));tile.position.set(startP.x+startN.x*(-half+(i+.5)*roadWidth/12),.13,startP.z+startN.z*(-half+(i+.5)*roadWidth/12));tile.rotation.y=Math.atan2(startT.x,startT.z);trackGroup.add(tile);}
+ // Safety barriers following the bends.
+ const barrierMat=mat(level.id===6?0x7768d8:0xd6d9df,.55,.35);
+ for(let i=0;i<segments;i+=3){const u=i/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+  for(const side of [-1,1]){const x=p.x+n.x*(half+1.25)*side,z=p.z+n.z*(half+1.25)*side;
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(.34,.62,2.4),barrierMat);rail.position.set(x,.65,z);rail.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(rail);
+  }
+ }
+ // Themed roadside world: trees, city blocks, rocks and distant mountain silhouettes.
+ const treeMat=mat(level.id===9?0xdce8ef:level.id===3||level.id===7||level.id===11?0x806044:0x245338);
+ const trunkMat=mat(0x65482f),buildingMat=mat(level.id===6?0x313653:0x697481);
+ for(let i=0;i<64;i++){
+  const u=(i/64+.013)%1,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+  for(const side of [-1,1]){
+   const dist=half+7+(i%4)*2.8,x=p.x+n.x*dist*side,z=p.z+n.z*dist*side;
+   if(level.id===2||level.id===6||level.id===10){
+    const h=8+(i*7%17),b=new THREE.Mesh(new THREE.BoxGeometry(5+(i%3),h,5+(i%4)),buildingMat);b.position.set(x,h/2-.1,z);trackGroup.add(b);
+    if(level.id===6){const glow=new THREE.Mesh(new THREE.BoxGeometry(3,.16,.12),mat(i%2?0x32e6ff:0xff3d9a,.35,.25));glow.position.set(x,h*.65,z+2.56);trackGroup.add(glow);}
+   }else{
+    const h=2.8+(i%5)*.55,tr=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,h,5),trunkMat);tr.position.set(x,h/2,z);trackGroup.add(tr);
+    const crown=new THREE.Mesh(new THREE.ConeGeometry(level.id===3||level.id===7?1.8:2.25,4.2,6),treeMat);crown.position.set(x,h+1.7,z);trackGroup.add(crown);
+   }
+  }
+ }
+ // Distant hills give the road a visible horizon without heavy geometry.
+ const hillMat=mat(level.id===9?0xd5e0e8:level.id===3||level.id===7||level.id===11?0x8b654b:0x49634f);
+ for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=105+(i%4)*12,h=15+(i%5)*7;const hill=new THREE.Mesh(new THREE.ConeGeometry(12+(i%3)*5,h,7),hillMat);hill.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);trackGroup.add(hill);}
+ if(level.id===1||level.id===10){const sea=new THREE.Mesh(new THREE.PlaneGeometry(700,700),mat(0x286c91,.4));sea.rotation.x=-Math.PI/2;sea.position.set(0,-.28,-245);trackGroup.add(sea);}
 }
 buildTrack(currentLevel);
 // Car builder: body, cabin, wheels and lights.
@@ -94,9 +149,12 @@ let totalLaps=currentLevel.laps;
 const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false};
 const botState=bots.map((_,i)=>({distance:10+i*5,speed:currentLevel.ai+i*2.2,offset:(i-1)*2.5}));
 const ui=id=>document.getElementById(id);
-function positionOnTrack(distance,offset=0){const t=distance/trackLength*Math.PI*2;const x=Math.cos(t)*(rx+offset),z=Math.sin(t)*(rz+offset);return {x,z,t};}
-function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset);car.position.set(p.x,0,p.z);car.rotation.y=-p.t;return p;}
-placeCar(player,0);botState.forEach((b,i)=>placeCar(b.distance,b.offset));
+function positionOnTrack(distance,offset=0){
+ const u=((distance%trackLength)+trackLength)%trackLength/trackLength;
+ const p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+ return {x:p.x+n.x*offset,z:p.z+n.z*offset,t:Math.atan2(t.x,t.z),tangent:t};
+}
+function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset);car.position.set(p.x,.08,p.z);car.rotation.y=p.t;return p;}
 function toast(s){const el=ui('toast');el.textContent=s;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1700);}
 function start(){if(state.finished)reset();totalLaps=currentLevel.laps;state.running=true;state.paused=false;ui('start-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('status').textContent='RACE IN PROGRESS';state.last=performance.now();}
 function pause(){if(!state.running||state.finished)return;state.paused=!state.paused;ui('pause-screen').classList.toggle('hidden',!state.paused);ui('status').textContent=state.paused?'PAUSED':'RACE IN PROGRESS';state.last=performance.now();}
