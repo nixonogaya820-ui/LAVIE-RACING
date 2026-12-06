@@ -43,10 +43,13 @@
         <h1>FEEL THE<br><em>RUSH.</em></h1>
         <p>One circuit. Three laps. No excuses.</p>
         <div class="race-meta"><span><b>04</b> DRIVERS</span><span><b>03</b> LAPS</span><span><b>3D</b> RACING</span></div>
+        <button id="garage-btn" class="garage-btn">CHOOSE YOUR CAR <span>＋</span></button>
+        <div id="selected-car-label" class="selected-car-label">SELECTED: APEX GT</div>
         <button id="start-btn" class="primary-btn">START RACE <span>→</span></button>
         <div class="small-note">SOLO MODE · AI OPPONENTS</div>
       </div>
     </section>
+    <section id="garage-screen" class="screen hidden"><div class="garage-panel"><div class="garage-heading"><div><div class="overline">LAVIE MOTORSPORT</div><h2>THE GARAGE</h2><p>Choose your machine. Each car has its own performance setup.</p></div><button id="close-garage" class="close-garage">×</button></div><div id="garage-grid" class="garage-grid"></div><div class="garage-footer"><div id="garage-selected" class="garage-selected">APEX GT · SUPERCAR</div><button id="confirm-car" class="primary-btn">CONFIRM CAR →</button></div></div></section>
     <section id="pause-screen" class="screen hidden">
       <div class="screen-card compact"><div class="overline">RACE PAUSED</div><h2>TAKE A BREATHER.</h2><button id="resume-btn" class="primary-btn">RESUME RACE →</button></div>
     </section>
