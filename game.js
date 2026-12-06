@@ -209,7 +209,39 @@ function buildTrack(level){
  // Distant hills give the road a visible horizon without heavy geometry.
  const hillMat=mat(level.id===9?0xd5e0e8:level.id===3||level.id===7||level.id===11?0x8b654b:0x49634f);
  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=105+(i%4)*12,h=15+(i%5)*7;const hill=new THREE.Mesh(new THREE.ConeGeometry(12+(i%3)*5,h,7),hillMat);hill.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);trackGroup.add(hill);}
- if(level.id===1||level.id===10){const sea=new THREE.Mesh(new THREE.PlaneGeometry(700,700),mat(0x286c91,.4));sea.rotation.x=-Math.PI/2;sea.position.set(0,-.28,-245);trackGroup.add(sea);}
+ if(level.id===1||level.id===10){const seaMat=new THREE.MeshStandardMaterial({color:0x176b91,roughness:.32,metalness:.12});const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900),seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(0,-.34,0);trackGroup.add(sea);const coast=new THREE.Mesh(new THREE.PlaneGeometry(650,650),mat(level.id===1?0xc9b783:0x59656a));coast.rotation.x=-Math.PI/2;coast.position.y=-.18;trackGroup.add(coast);}
+ // Distinct large-scale scenery: layered skyline, dunes, cliffs, forests and alpine peaks.
+ const rockMats=[mat(0x776b5b),mat(0x98836b),mat(0x5d554e)];
+ if([2,6].includes(level.id)){
+  const towerMats=[mat(0x293b50,.42,.35),mat(0x52677b,.4,.25),mat(0x38465c,.45,.3)];
+  for(let ring=0;ring<3;ring++)for(let i=0;i<22;i++){
+   const a=i/22*Math.PI*2+ring*.12,r=95+ring*27+(i%4)*5,h=18+(i*13%42);
+   const w=7+(i%3)*2,d=7+(i%4)*1.5;
+   const tower=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),towerMats[(i+ring)%3]);tower.position.set(Math.cos(a)*r,h/2-0.2,Math.sin(a)*r);tower.rotation.y=-a*.35;trackGroup.add(tower);
+   if(level.id===6||i%3===0){const windowMat=new THREE.MeshBasicMaterial({color:(i+ring)%2?0x43dfff:0xffc65c});for(let floor=2;floor<h-2;floor+=4){const win=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.65,.06),windowMat);win.position.set(tower.position.x,floor,tower.position.z+d/2+.04);trackGroup.add(win);}}
+  }
+  // Elevated city skyline landmark
+  const wheel=new THREE.Mesh(new THREE.TorusGeometry(13,.42,8,36),mat(0x9ba8b8,.4,.65));wheel.position.set(0,18,-112);trackGroup.add(wheel);
+  for(let i=0;i<12;i++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.18,26,.18),mat(0x77899c,.45,.6));spoke.position.copy(wheel.position);spoke.rotation.z=i*Math.PI/12;trackGroup.add(spoke);}
+ }else if([3,7,11].includes(level.id)){
+  // Layered desert dunes and rugged canyon walls
+  for(let i=0;i<34;i++){const a=i*2.399,r=72+(i%7)*15;const dune=new THREE.Mesh(new THREE.SphereGeometry(1,9,6),rockMats[i%3]);dune.position.set(Math.cos(a)*r,-.8,Math.sin(a)*r);dune.scale.set(15+(i%4)*5,3+(i%3)*2,10+(i%5)*3);trackGroup.add(dune);}
+  for(let side=-1;side<=1;side+=2)for(let i=0;i<15;i++){const u=i/15,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize(),h=10+(i*7%19);const cliff=new THREE.Mesh(new THREE.BoxGeometry(5+(i%3)*3,h,8+(i%4)*3),rockMats[i%3]);cliff.position.set(p.x+n.x*(half+24+(i%3)*8)*side,h/2-1,p.z+n.z*(half+24+(i%3)*8)*side);cliff.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(cliff);}
+ }else if([4,8].includes(level.id)){
+  // Dense multi-layer woodland with broad leafy crowns
+  const leafMats=[mat(0x173f2d),mat(0x28613b),mat(0x397449)];
+  for(let i=0;i<95;i++){const a=i*2.399,r=70+(i%6)*12,x=Math.cos(a)*r,z=Math.sin(a)*r,h=8+(i%5)*2;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.42,h,6),trunkMat);trunk.position.set(x,h/2,z);trackGroup.add(trunk);for(let k=0;k<3;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(3.2+(k%2),1),leafMats[(i+k)%3]);crown.position.set(x+(k-1)*1.8,h+1.5+k*1.3,z+(k%2)*1.5);trackGroup.add(crown);}}
+ }else if([5,9].includes(level.id)){
+  // Alpine mountain silhouettes and snow-covered ridgelines
+  const snow=level.id===9;
+  for(let i=0;i<32;i++){const a=i/32*Math.PI*2,r=88+(i%5)*18,h=24+(i*11%38);const peak=new THREE.Mesh(new THREE.ConeGeometry(13+(i%4)*4,h,7),mat(snow?0xe4edf2:(i%2?0x687987:0x536879)));peak.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);trackGroup.add(peak);if(snow){const cap=new THREE.Mesh(new THREE.ConeGeometry(7+(i%3)*2,h*.34,7),mat(0xf4f8fb));cap.position.set(peak.position.x,h*.78,peak.position.z);trackGroup.add(cap);}}
+ }else{
+  // Open-country landmarks and rolling green hills
+  for(let i=0;i<26;i++){const a=i/26*Math.PI*2,r=90+(i%4)*18,h=9+(i%5)*5;const mound=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),mat(i%2?0x536e4a:0x718354));mound.position.set(Math.cos(a)*r,-1,Math.sin(a)*r);mound.scale.set(19,h,14);trackGroup.add(mound);}
+ }
+ // Distant cloud banks add depth to the horizon without expensive effects.
+ const cloudMat=new THREE.MeshStandardMaterial({color:0xf1f4f5,roughness:1,transparent:true,opacity:level.id===6?.16:.58});
+ for(let i=0;i<15;i++){const cloud=new THREE.Group();for(let k=0;k<4;k++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1,7,5),cloudMat);puff.position.set(k*3,Math.sin(k)*.5,0);puff.scale.set(3.5,1.35,2);cloud.add(puff);}const a=i/15*Math.PI*2;cloud.position.set(Math.cos(a)*145,32+(i%4)*5,Math.sin(a)*145);trackGroup.add(cloud);}
 }
 buildTrack(currentLevel);
 // Real vehicle models are loaded from CC0 GLB assets, not built from primitive boxes.
