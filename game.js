@@ -232,7 +232,7 @@ function attachCarModel(group,key){
  if(!source)return false;
  group.clear();
  const model=source.clone(true);
- model.rotation.y=0;
+ model.rotation.y=Math.PI;
  group.add(model);
  group.userData.modelReady=true;
  return true;
@@ -262,7 +262,7 @@ carAssetPromise.then(()=>{
 }).catch(err=>console.error('Vehicle setup failed:',err));
 
 let totalLaps=currentLevel.laps;
-const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false,damage:0,nitro:100,boosting:false,challengeScore:0,checkpoint:0,impactCooldown:0,cameraShake:0};
+const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,heading:0,vx:0,vz:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false,damage:0,nitro:100,boosting:false,challengeScore:0,checkpoint:0,impactCooldown:0,cameraShake:0};
 let challengeMode='grandprix';
 let difficulty='extreme';
 const difficultyScale={hard:1.12,extreme:1.28,insane:1.43};
@@ -330,11 +330,24 @@ function positionOnTrack(distance,offset=0){
  const p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
  return {x:p.x+n.x*offset,z:p.z+n.z*offset,t:Math.atan2(-t.x,-t.z),tangent:t};
 }
+function projectToTrack(x,z,previousDistance){
+ let best={d:Infinity,distance:0,lane:0};
+ const samples=360;
+ for(let i=0;i<samples;i++){
+  const u=i/samples,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u);
+  const dx=x-p.x,dz=z-p.z,dist=dx*dx+dz*dz;
+  if(dist<best.d){const n=new THREE.Vector3(-t.z,0,t.x).normalize();best={d:dist,distance:u*trackLength,lane:dx*n.x+dz*n.z};}
+ }
+ let distance=best.distance;
+ while(distance-previousDistance>trackLength/2)distance-=trackLength;
+ while(previousDistance-distance>trackLength/2)distance+=trackLength;
+ return {...best,distance};
+}
 function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset);car.position.set(p.x,.08,p.z);car.rotation.y=p.t;return p;}
 function toast(s){const el=ui('toast');el.textContent=s;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1700);}
 function start(){if(state.finished)reset();totalLaps=currentLevel.laps;state.running=true;state.paused=false;ui('start-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('status').textContent='RACE IN PROGRESS';state.last=performance.now();}
 function pause(){if(!state.running||state.finished)return;state.paused=!state.paused;ui('pause-screen').classList.toggle('hidden',!state.paused);ui('status').textContent=state.paused?'PAUSED':'RACE IN PROGRESS';state.last=performance.now();}
-function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.lap=1;state.time=0;state.damage=0;state.nitro=100;state.boosting=false;state.cameraShake=0;state.challengeScore=0;state.checkpoint=0;state.impactCooldown=0;damageMarks.forEach(mark=>{if(mark.parent)mark.parent.remove(mark);});damageMarks.length=0;updateDamageHud();updateNitroHud();trackGroup.children.forEach(o=>{if(o.userData.isChallengeObstacle){o.userData.hit=false;o.visible=true;}});botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=currentLevel.ai*aiSpeedMultiplier()+i*2.2;b.offset=(i-1)*2.5;b.targetOffset=b.offset;b.changeTimer=0;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / '+totalLaps+'</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
+function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.vx=0;state.vz=0;state.heading=positionOnTrack(0).t;state.lap=1;state.time=0;state.damage=0;state.nitro=100;state.boosting=false;state.cameraShake=0;state.challengeScore=0;state.checkpoint=0;state.impactCooldown=0;damageMarks.forEach(mark=>{if(mark.parent)mark.parent.remove(mark);});damageMarks.length=0;updateDamageHud();updateNitroHud();trackGroup.children.forEach(o=>{if(o.userData.isChallengeObstacle){o.userData.hit=false;o.visible=true;}});botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=currentLevel.ai*aiSpeedMultiplier()+i*2.2;b.offset=(i-1)*2.5;b.targetOffset=b.offset;b.changeTimer=0;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / '+totalLaps+'</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
 function finish(){state.finished=true;state.running=false;updateResults();if(currentLevel.id>=unlockedLevel()&&currentLevel.id<12)localStorage.setItem('lavieUnlockedLevel',String(currentLevel.id+1));ui('finish-screen').classList.remove('hidden');const rank=rankOfPlayer();ui('finish-title').textContent=rank===1?'YOU WIN!':'RACE COMPLETE';ui('finish-copy').textContent='Finished in '+formatTime(state.time)+' · Position '+rank+' of 4'+(currentLevel.id<12?' · Next level unlocked!':' · World Tour complete!');ui('status').textContent='FINISHED';}
 function rankOfPlayer(){return 1+botState.filter(b=>b.distance>state.distance).length;}
 function updateResults(){
@@ -362,11 +375,20 @@ function update(dt){
   if(challengeMode==='survival'&&state.damage>=75){state.speed=Math.min(state.speed,16);}
 
   if(Math.abs(state.lane)>roadWidth*.31)state.speed=Math.max(0,state.speed-(16/currentLevel.grip)*dt);
-  // Keep player near the racing line; steering changes angular travel speed.
-  state.distance+=(state.speed/3.6)*dt;
-  const t=state.distance/trackLength*Math.PI*2;
-  const p=positionOnTrack(state.distance,state.lane);
-  player.position.set(p.x,0,p.z);player.rotation.y=p.t-state.steer*.12;
+  // Free steering: the car is no longer magnetically attached to the spline.
+  // The player must turn into bends and physically keep the vehicle on the road.
+  const steerAuthority=0.42+Math.min(state.speed,65)*0.032;
+  state.heading+=state.steer*steerAuthority*dt*(state.hand?1.45:1);
+  const forwardX=-Math.sin(state.heading),forwardZ=-Math.cos(state.heading);
+  const driveSpeed=state.speed/3.6;
+  player.position.x+=forwardX*driveSpeed*dt;
+  player.position.z+=forwardZ*driveSpeed*dt;
+  player.rotation.y=state.heading;
+  const projected=projectToTrack(player.position.x,player.position.z,state.distance);
+  state.distance=Math.max(0,projected.distance);
+  state.lane=projected.lane;
+  if(Math.abs(state.lane)>roadWidth/2-0.65)state.speed=Math.max(0,state.speed-22*dt/currentLevel.grip);
+  if(Math.abs(state.lane)>roadWidth/2+2.5)state.speed=Math.max(0,state.speed-35*dt);
   botState.forEach((b,i)=>{
    const playerGap=state.distance-b.distance;
    const base=currentLevel.ai*aiSpeedMultiplier()+i*2.2;
