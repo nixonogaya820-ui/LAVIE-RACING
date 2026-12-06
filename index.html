@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">
-    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js"}}
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js"}}
   </script>
   <script>
     if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
@@ -112,7 +112,7 @@
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.ready.then(async () => {
-      const engine = await caches.match("https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js");
+      const engine = await caches.match("https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js");
       note.textContent = engine ? "OFFLINE PACK READY · SOLO MODE WORKS WITHOUT DATA" : "KEEP INTERNET ON FOR THE FIRST LOAD TO CACHE THE 3D ENGINE";
     }).catch(() => {
       note.textContent = "CONNECT ONCE TO PREPARE OFFLINE PLAY";
