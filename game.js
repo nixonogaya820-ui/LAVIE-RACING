@@ -151,6 +151,15 @@ function buildTrack(level){
   for(let band=0;band<2;band++){const stripe=new THREE.Mesh(new THREE.CylinderGeometry(.5-band*.04,.56-band*.04,.13,10),obstacleStripe);stripe.position.y=.38+band*.38;drum.add(stripe);}
   drum.position.set(p.x+n.x*offset,.04,p.z+n.z*offset);drum.rotation.y=Math.atan2(t.x,t.z);drum.userData.trackDistance=u*trackLength;drum.userData.trackOffset=offset;drum.userData.isChallengeObstacle=true;trackGroup.add(drum);
  }
+ // Eight checkpoint gantries for the time-attack challenge.
+ const gateMat=mat(0x252e3c,.48,.5),gateGlow=new THREE.MeshBasicMaterial({color:0xd6ff3f});
+ for(let i=0;i<8;i++){
+  const u=(i+.08)/8,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize(),gate=new THREE.Group();
+  for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.32,5.2,.32),gateMat);post.position.set(n.x*(half-.45)*side,2.6,n.z*(half-.45)*side);gate.add(post);}
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(roadWidth-.5,.34,.4),gateMat);beam.position.y=5.1;gate.add(beam);
+  const strip=new THREE.Mesh(new THREE.BoxGeometry(roadWidth-.7,.09,.44),gateGlow);strip.position.y=4.86;gate.add(strip);
+  gate.position.set(p.x,.05,p.z);gate.rotation.y=Math.atan2(t.x,t.z);gate.userData.isCheckpointGate=true;gate.userData.checkpointIndex=i;gate.userData.trackDistance=u*trackLength;trackGroup.add(gate);
+ }
  // Distant hills give the road a visible horizon without heavy geometry.
  const hillMat=mat(level.id===9?0xd5e0e8:level.id===3||level.id===7||level.id===11?0x8b654b:0x49634f);
  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=105+(i%4)*12,h=15+(i%5)*7;const hill=new THREE.Mesh(new THREE.ConeGeometry(12+(i%3)*5,h,7),hillMat);hill.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);trackGroup.add(hill);}
@@ -222,6 +231,14 @@ const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0
 let challengeMode='grandprix';
 const impactEffects=[];
 const damageMarks=[];
+function syncChallengeProps(){
+ trackGroup.children.forEach(o=>{
+  if(o.userData.isChallengeObstacle)o.visible=challengeMode==='obstacles'||challengeMode==='survival';
+  if(o.userData.isCheckpointGate)o.visible=challengeMode==='timeattack';
+ });
+ const names={grandprix:'GRAND PRIX · 3 RIVALS',traffic:'TRAFFIC DODGE · RIVALS',obstacles:'OBSTACLE COURSE · BARRELS',survival:'SURVIVAL · CAR CONDITION',timeattack:'TIME ATTACK · CHECKPOINTS'};
+ const label=ui('challenge-label');if(label)label.textContent=names[challengeMode]||names.grandprix;
+}
 function updateDamageHud(){
  const health=Math.max(0,100-state.damage),fill=ui('damage-fill'),value=ui('damage-value');
  if(fill){fill.style.width=health+'%';fill.style.background=health<30?'#ff477e':health<60?'#ffb347':'#d6ff3f';}
@@ -351,8 +368,7 @@ ui('sound-btn').onclick=()=>toast('Engine audio is not available yet.');
 const challengeSelect=ui('challenge-mode');
 if(challengeSelect)challengeSelect.addEventListener('change',e=>{
  challengeMode=e.target.value;
- const names={grandprix:'GRAND PRIX · 3 RIVALS',traffic:'TRAFFIC DODGE · AVOID CARS',obstacles:'OBSTACLE COURSE · BARRELS',survival:'SURVIVAL · CAR CONDITION',timeattack:'TIME ATTACK · CHECKPOINTS'};
- ui('challenge-label').textContent=names[challengeMode]||names.grandprix;
+ syncChallengeProps();
  reset();toast('CHALLENGE: '+challengeMode.toUpperCase());
 });
 function closeUtilityScreens(){['level-screen','garage-screen','settings-screen','results-screen'].forEach(id=>ui(id).classList.add('hidden'));}
@@ -373,7 +389,7 @@ ui('graphics-quality').addEventListener('change',e=>{
  renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);
  toast('GRAPHICS: '+e.target.value.toUpperCase());
 });
-renderGarage();renderLevels();
+renderGarage();renderLevels();syncChallengeProps();updateDamageHud();
 let lastFrame=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;state.gas=!!(keys.ArrowUp||keys.KeyW);state.brake=!!(keys.ArrowDown||keys.KeyS);state.steer=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0);state.hand=!!keys.Space;update(dt);renderer.render(scene,camera);}
 requestAnimationFrame(frame);
