@@ -222,6 +222,25 @@ function buildTrack(level){
    signGroup.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(signGroup);
   }
  }
+ // High-visibility modern expressway structures, including a real elevated flyover.
+ if([1,2,6,10,12].includes(level.id)){
+  const concrete=mat(0x929ba5,.82,.12),deckMat=mat(0x353c46,.92),railMat=mat(0xd5dce2,.48,.62);
+  const u=.47,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+  const flyover=new THREE.Group();
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(roadWidth+19,.8,9.5),concrete);deck.position.set(0,7.4,0);flyover.add(deck);
+  const topRoad=new THREE.Mesh(new THREE.BoxGeometry(roadWidth+17,.16,8.1),deckMat);topRoad.position.set(0,7.9,0);flyover.add(topRoad);
+  for(const side of [-1,1]){
+   const parapet=new THREE.Mesh(new THREE.BoxGeometry(.38,1.15,9.5),railMat);parapet.position.set(side*(roadWidth/2+8.7),8.35,0);flyover.add(parapet);
+   for(const x of [-roadWidth/2-5,roadWidth/2+5]){
+    const pier=new THREE.Mesh(new THREE.BoxGeometry(1.05,7.1,1.15),concrete);pier.position.set(x,3.55,0);flyover.add(pier);
+   }
+  }
+  const flySign=new THREE.Mesh(new THREE.BoxGeometry(5.2,1.5,.18),mat(0x103d55,.5,.18));flySign.position.set(0,8.9,0);flyover.add(flySign);
+  const signCanvas=document.createElement('canvas');signCanvas.width=640;signCanvas.height=180;
+  const sc=signCanvas.getContext('2d');sc.fillStyle='#103d55';sc.fillRect(0,0,640,180);sc.strokeStyle='#f4f7fa';sc.lineWidth=9;sc.strokeRect(6,6,628,168);sc.fillStyle='#fff';sc.font='bold 62px Arial';sc.textAlign='center';sc.fillText('LAVIE EXPRESSWAY',320,78);sc.fillStyle='#d6ff3f';sc.font='bold 42px Arial';sc.fillText('CITY  •  EXIT  →',320,140);
+  const signFace=new THREE.Mesh(new THREE.PlaneGeometry(5.05,1.42),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signCanvas),side:THREE.DoubleSide}));signFace.position.set(0,8.9,.12);flyover.add(signFace);
+  flyover.position.set(p.x,0,p.z);flyover.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(flyover);
+ }
  // Modern LED streetlights on city and harbour routes.
  if(level.id===2||level.id===6||level.id===10){
   const poleMat=mat(0x303b4b,.55,.55),lampMat=new THREE.MeshBasicMaterial({color:level.id===6?0x8d9bff:0xfff2ce});
