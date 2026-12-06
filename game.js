@@ -152,7 +152,7 @@ const ui=id=>document.getElementById(id);
 function positionOnTrack(distance,offset=0){
  const u=((distance%trackLength)+trackLength)%trackLength/trackLength;
  const p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
- return {x:p.x+n.x*offset,z:p.z+n.z*offset,t:Math.atan2(t.x,t.z),tangent:t};
+ return {x:p.x+n.x*offset,z:p.z+n.z*offset,t:Math.atan2(-t.x,-t.z),tangent:t};
 }
 function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset);car.position.set(p.x,.08,p.z);car.rotation.y=p.t;return p;}
 function toast(s){const el=ui('toast');el.textContent=s;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1700);}
@@ -175,7 +175,7 @@ function update(dt){
   state.distance+=(state.speed/3.6)*dt;
   const t=state.distance/trackLength*Math.PI*2;
   const p=positionOnTrack(state.distance,state.lane);
-  player.position.set(p.x,0,p.z);player.rotation.y=-p.t-state.steer*.12;
+  player.position.set(p.x,0,p.z);player.rotation.y=p.t-state.steer*.12;
   botState.forEach((b,i)=>{b.distance+=(b.speed*dt);if(b.distance>=trackLength*totalLaps)b.distance=trackLength*totalLaps;placeCar(bots[i],b.distance,b.offset);});
   const lapNow=Math.min(totalLaps,Math.floor(state.distance/trackLength)+1);
   if(lapNow!==state.lap){state.lap=lapNow;toast('LAP '+lapNow);}
