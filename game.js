@@ -54,23 +54,36 @@ for(let i=0;i<54;i++){const t=i/54*Math.PI*2;for(const side of [-1,1]){const x=M
 const water=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x5b9bab,.55));water.rotation.x=-Math.PI/2;water.position.set(0,-.18,-190);scene.add(water);
 
 // Car builder: body, cabin, wheels and lights.
-function makeCar(color, accent=0xffffff){
+function makeCar(color, accent=0xffffff, spec={}){
  const group=new THREE.Group(); const bodyMat=mat(color,.35,.25), glass= new THREE.MeshStandardMaterial({color:0x172638,roughness:.2,metalness:.3});
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.62,4.15),bodyMat);body.position.y=.72;body.castShadow=true;group.add(body);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(1.92,.18,1.25),bodyMat);hood.position.set(0,1.05,-1.18);group.add(hood);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.85),glass);cabin.position.set(0,1.27,.25);cabin.castShadow=true;group.add(cabin);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.42,.12,1.55),bodyMat);roof.position.set(0,1.66,.28);group.add(roof);
+ if(spec.wing){const wing=new THREE.Mesh(new THREE.BoxGeometry(2.25,.12,.38),mat(accent,.35,.25));wing.position.set(0,1.55,1.92);group.add(wing);for(const x of [-.72,.72]){const post=new THREE.Mesh(new THREE.BoxGeometry(.08,.34,.1),bodyMat);post.position.set(x,1.38,1.9);group.add(post);}}
+ if(spec.formula){const nose=new THREE.Mesh(new THREE.BoxGeometry(.48,.22,2.2),bodyMat);nose.position.set(0,.72,-2.7);group.add(nose);const fin=new THREE.Mesh(new THREE.BoxGeometry(2.3,.1,.45),bodyMat);fin.position.set(0,.68,2.2);group.add(fin);}
  for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,12),mat(0x101216,.95));wheel.rotation.z=Math.PI/2;wheel.position.set(x, .46,z);wheel.castShadow=true;group.add(wheel);}
  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,2.7),mat(accent,.45,.1));stripe.position.set(0,1.08,.25);group.add(stripe);
  for(const x of [-.7,.7]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.08),mat(0xf8f0cf,.2));lamp.position.set(x,.84,-2.1);group.add(lamp);}
  return group;
 }
-const player=makeCar(0xd6ff3f,0x182015);scene.add(player);
+const carCatalog=[
+ {id:"apex",name:"APEX GT",type:"SUPERCAR",color:0xd6ff3f,accent:0x182015,top:360,accel:34,handling:3.3,brake:48,wing:true},
+ {id:"vortex",name:"VORTEX X",type:"HYPERCAR",color:0xff315f,accent:0xffffff,top:425,accel:39,handling:2.9,brake:50,wing:true},
+ {id:"gt3",name:"STORM GT3",type:"GT RACING",color:0x42a5ff,accent:0xffffff,top:315,accel:31,handling:3.8,brake:52,wing:true},
+ {id:"formula",name:"FORMULA X",type:"FORMULA",color:0xffa23b,accent:0x202020,top:380,accel:42,handling:4.2,brake:58,formula:true},
+ {id:"volt",name:"VOLT E-R",type:"ELECTRIC",color:0x9c7bff,accent:0xffffff,top:340,accel:45,handling:3.6,brake:49},
+ {id:"drift",name:"SLIDE RX",type:"DRIFT",color:0xffffff,accent:0xff477e,top:295,accel:33,handling:4.5,brake:43,wing:true},
+ {id:"rally",name:"DIRT HAWK",type:"RALLY",color:0x43c78b,accent:0x13261c,top:270,accel:30,handling:4.1,brake:46},
+ {id:"proto",name:"LE MANS P1",type:"PROTOTYPE",color:0xe5e8ed,accent:0x303846,top:395,accel:37,handling:3.7,brake:55,wing:true}
+];
+let selectedCar=carCatalog[0];
+let player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);scene.add(player);
 const bots=[makeCar(0xff477e,0xffffff),makeCar(0x42a5ff,0xffffff),makeCar(0xffa23b,0x252525)];bots.forEach(b=>scene.add(b));
 
 const totalLaps=3, trackLength=2*Math.PI*Math.sqrt((rx*rx+rz*rz)/2);
 const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false};
-const botState=bots.map((_,i)=>({distance:10+i*5,speed:17+i*1.2,offset:(i-1)*2.5}));
+const botState=bots.map((_,i)=>({distance:10+i*5,speed:27+i*2.5,offset:(i-1)*2.5}));
 const ui=id=>document.getElementById(id);
 function positionOnTrack(distance,offset=0){const t=distance/trackLength*Math.PI*2;const x=Math.cos(t)*(rx+offset),z=Math.sin(t)*(rz+offset);return {x,z,t};}
 function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset);car.position.set(p.x,0,p.z);car.rotation.y=-p.t;return p;}
@@ -85,11 +98,11 @@ function formatTime(t){const m=Math.floor(t/60),s=Math.floor(t%60),ms=Math.floor
 function update(dt){
  if(state.running&&!state.paused&&!state.finished){
   state.time+=dt;
-  const accel=state.gas?27:0, braking=state.brake?42:0;
+  const accel=state.gas?selectedCar.accel:0, braking=state.brake?selectedCar.brake:0;
   state.speed+=accel*dt;state.speed-=braking*dt;state.speed-= (state.gas?1.8:7.5)*dt;
   if(state.hand)state.speed-=24*dt;
-  state.speed=THREE.MathUtils.clamp(state.speed,0,62);
-  state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?5.5:3.2),-4.5,4.5);
+  state.speed=THREE.MathUtils.clamp(state.speed,0,selectedCar.top/3.6);
+  state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?selectedCar.handling*1.8:selectedCar.handling),-4.5,4.5);
   // Keep player near the racing line; steering changes angular travel speed.
   state.distance+=(state.speed/3.6)*dt;
   const t=state.distance/trackLength*Math.PI*2;
@@ -116,8 +129,23 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','Arro
 addEventListener('keyup',e=>keys[e.code]=false);
 function bindHold(id,key){const el=ui(id);const on=()=>{keys[key]=true;};const off=()=>{keys[key]=false;};el.addEventListener('pointerdown',e=>{e.preventDefault();on();});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,off));}
 bindHold('left-btn','ArrowLeft');bindHold('right-btn','ArrowRight');bindHold('gas-btn','ArrowUp');bindHold('brake-btn','ArrowDown');
-ui('start-btn').onclick=start;ui('resume-btn').onclick=pause;ui('pause-btn').onclick=pause;ui('restart-btn').onclick=reset;ui('again-btn').onclick=reset;
+function renderGarage(){
+ const grid=ui('garage-grid');grid.innerHTML='';
+ carCatalog.forEach(car=>{
+  const card=document.createElement('button');card.className='car-option'+(car.id===selectedCar.id?' active':'');
+  card.innerHTML='<div class="car-swatch" style="--car-color:#'+car.color.toString(16).padStart(6,'0')+'"></div><strong>'+car.name+'</strong><small>'+car.type+'</small><div class="car-stats"><span>TOP SPEED <b>'+car.top+'</b></span><span>ACCEL <b>'+car.accel+'</b></span><span>HANDLING <b>'+car.handling.toFixed(1)+'</b></span><span>BRAKES <b>'+car.brake+'</b></span></div>';
+  card.onclick=()=>{selectedCar=car;renderGarage();ui('garage-selected').textContent=car.name+' · '+car.type;ui('selected-car-label').textContent='SELECTED: '+car.name;};
+  grid.appendChild(card);
+ });
+ ui('garage-selected').textContent=selectedCar.name+' · '+selectedCar.type;
+}
+function openGarage(){renderGarage();ui('garage-screen').classList.remove('hidden');}
+function closeGarage(){ui('garage-screen').classList.add('hidden');}
+function applySelectedCar(){scene.remove(player);player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);scene.add(player);placeCar(player,state.distance,state.lane);}
+ui('garage-btn').onclick=openGarage;ui('close-garage').onclick=closeGarage;ui('confirm-car').onclick=()=>{applySelectedCar();closeGarage();toast(selectedCar.name+' SELECTED');};
+ui('start-btn').onclick=()=>{applySelectedCar();start();};ui('resume-btn').onclick=pause;ui('pause-btn').onclick=pause;ui('restart-btn').onclick=reset;ui('again-btn').onclick=reset;
 ui('sound-btn').onclick=()=>toast('Engine audio will be added in a later update.');
+renderGarage();
 let lastFrame=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;state.gas=!!(keys.ArrowUp||keys.KeyW);state.brake=!!(keys.ArrowDown||keys.KeyS);state.steer=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0);state.hand=!!keys.Space;update(dt);renderer.render(scene,camera);}
 requestAnimationFrame(frame);
