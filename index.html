@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#090b13">
+  <meta name="description" content="LAVIE RACING — a 3D browser racing game.">
+  <title>LAVIE RACING</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}
+  </script>
+  <script type="module" src="./game.js"></script>
+</head>
+<body>
+  <main id="game-shell">
+    <div id="viewport" aria-label="3D racing game"></div>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <a class="brand" href="./"><span class="brand-mark">L</span><span>LAVIE <b>RACING</b><small>OWN THE TRACK</small></span></a>
+      <div class="top-actions"><span class="live-dot"></span><span class="mode-label">SOLO GRAND PRIX</span><button id="sound-btn" class="icon-btn" aria-label="Toggle sound">♪</button><button id="pause-btn" class="icon-btn" aria-label="Pause">Ⅱ</button></div>
+    </header>
+    <section class="race-hud">
+      <div class="hud-left">
+        <div class="hud-card"><span class="eyebrow">LAP</span><strong id="lap">1<span> / 3</span></strong></div>
+        <div class="hud-card"><span class="eyebrow">POSITION</span><strong id="position">1<span> / 4</span></strong></div>
+      </div>
+      <div class="hud-center"><div class="timer-label">RACE TIME</div><div id="timer">00:00.000</div></div>
+      <div class="hud-right"><div class="speed-wrap"><strong id="speed">000</strong><span>KM/H</span></div><div class="gear">GEAR <b id="gear">1</b></div></div>
+    </section>
+    <div class="track-label"><span class="track-line"></span><span>COASTLINE CIRCUIT</span><span class="track-line"></span></div>
+    <section class="bottom-hud">
+      <div class="race-status"><span class="status-dot"></span><span id="status">READY TO RACE</span></div>
+      <div class="controls-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE <span>·</span> <kbd>SPACE</kbd> HANDBRAKE</div>
+      <button id="restart-btn" class="restart-btn">↻ RESTART</button>
+    </section>
+    <section id="start-screen" class="screen">
+      <div class="screen-card">
+        <div class="overline">WELCOME TO THE GRID</div>
+        <h1>FEEL THE<br><em>RUSH.</em></h1>
+        <p>One circuit. Three laps. No excuses.</p>
+        <div class="race-meta"><span><b>04</b> DRIVERS</span><span><b>03</b> LAPS</span><span><b>3D</b> RACING</span></div>
+        <button id="start-btn" class="primary-btn">START RACE <span>→</span></button>
+        <div class="small-note">SOLO MODE · AI OPPONENTS</div>
+      </div>
+    </section>
+    <section id="pause-screen" class="screen hidden">
+      <div class="screen-card compact"><div class="overline">RACE PAUSED</div><h2>TAKE A BREATHER.</h2><button id="resume-btn" class="primary-btn">RESUME RACE →</button></div>
+    </section>
+    <section id="finish-screen" class="screen hidden">
+      <div class="screen-card compact"><div class="overline">CHEQUERED FLAG</div><h2 id="finish-title">RACE COMPLETE</h2><p id="finish-copy">You made it to the finish.</p><button id="again-btn" class="primary-btn">RACE AGAIN →</button></div>
+    </section>
+    <div id="toast" class="toast"></div>
+    <div class="mobile-controls">
+      <div class="steer-controls"><button id="left-btn">◀</button><button id="right-btn">▶</button></div>
+      <div class="pedal-controls"><button id="brake-btn">BRAKE</button><button id="gas-btn">GO</button></div>
+    </div>
+    <footer class="footer-mark">LAVIE RACING <span>•</span> BUILT FOR THE LOVE OF SPEED</footer>
+  </main>
+</body>
+</html>
