@@ -22,7 +22,10 @@ On touchscreens, use the on-screen steering, accelerator and brake buttons.
 
 ## Current features
 
-- Three-dimensional oval circuit and player car
+- 12 selectable themed racing levels: coastal, city, desert, forest, mountain, neon night, canyon, jungle, snow, harbor, volcanic and championship roads
+- Progressive difficulty with faster AI rivals, narrower roads, lower grip and longer races
+- Level progress is saved locally; finish a level to unlock the next one
+- Three-dimensional road environments and player car
 - Eight selectable car classes: supercar, hypercar, GT racing, formula, electric, drift, rally and prototype
 - Individual top-speed, acceleration, handling and braking stats for every car
 - Three AI opponents for solo races
