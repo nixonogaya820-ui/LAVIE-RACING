@@ -230,13 +230,13 @@ function checkCollisions(dt){
  state.impactCooldown=Math.max(0,state.impactCooldown-dt);
  if(Math.abs(state.lane)>roadWidth/2-1.35)impact(8,'WALL COLLISION');
  bots.forEach((bot,i)=>{
-  const rival=botState[i];let gap=Math.abs(rival.distance-state.distance);gap=Math.min(gap,Math.abs(trackLength-gap));
+  const rival=botState[i];let gap=Math.abs(((rival.distance-state.distance+trackLength/2)%trackLength+trackLength)%trackLength-trackLength/2);
   if(gap<3.2&&Math.abs(rival.offset-state.lane)<2.1)impact(13,'RIVAL COLLISION');
  });
  if(challengeMode==='obstacles'||challengeMode==='survival'){
   trackGroup.children.forEach(o=>{
    if(!o.userData.isChallengeObstacle||o.userData.hit) return;
-   let gap=Math.abs(o.userData.trackDistance-state.distance%trackLength);gap=Math.min(gap,trackLength-gap);
+   let gap=Math.abs(((o.userData.trackDistance-state.distance%trackLength+trackLength/2)%trackLength+trackLength)%trackLength-trackLength/2);
    if(gap<2.25&&Math.abs(o.userData.trackOffset-state.lane)<1.5){o.userData.hit=true;o.visible=false;impact(11,'OBSTACLE HIT');}
   });
  }
@@ -280,7 +280,7 @@ function update(dt){
   state.speed+=accel*dt;state.speed-=braking*dt;state.speed-= (state.gas?1.8:7.5)*dt;
   if(state.hand)state.speed-=24*dt;
   state.speed=THREE.MathUtils.clamp(state.speed,0,selectedCar.top/3.6);
-  state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?selectedCar.handling*1.8:selectedCar.handling),-4.5,4.5);
+  state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?selectedCar.handling*1.8:selectedCar.handling),-roadWidth/2-1.1,roadWidth/2+1.1);
   if(state.damage>0)state.speed=Math.max(0,state.speed-(state.damage*.012)*dt);
   if(challengeMode==='survival'&&state.damage>=75){state.speed=Math.min(state.speed,16);}
 
