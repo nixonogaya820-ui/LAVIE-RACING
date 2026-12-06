@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#090b13">
+  <meta name="theme-color" content="#090b13">\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n  <link rel="manifest" href="./manifest.webmanifest">\n  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">\n  <link rel="apple-touch-icon" href="./icons/icon.svg">
   <meta name="description" content="LAVIE RACING — a 3D browser racing game.">
   <title>LAVIE RACING</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +13,7 @@
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}
   </script>
-  <script type="module" src="./game.js"></script>
+  <script>\n    if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));\n  </script>\n  <script type="module" src="./game.js"></script>
 </head>
 <body>
   <main id="game-shell">
@@ -21,7 +21,7 @@
     <div class="vignette"></div>
     <header class="topbar">
       <a class="brand" href="./"><span class="brand-mark">L</span><span>LAVIE <b>RACING</b><small>OWN THE TRACK</small></span></a>
-      <div class="top-actions"><span class="live-dot"></span><span class="mode-label">SOLO GRAND PRIX</span><button id="sound-btn" class="icon-btn" aria-label="Toggle sound">♪</button><button id="pause-btn" class="icon-btn" aria-label="Pause">Ⅱ</button></div>
+      <div class="top-actions"><span id="network-status" class="network-status">ONLINE</span><button id="install-btn" class="install-btn" type="button">INSTALL APP</button><span class="live-dot"></span><span class="mode-label">SOLO GRAND PRIX</span><button id="sound-btn" class="icon-btn" aria-label="Toggle sound">♪</button><button id="pause-btn" class="icon-btn" aria-label="Pause">Ⅱ</button></div>
     </header>
     <section class="race-hud">
       <div class="hud-left">
@@ -46,7 +46,7 @@
         <button id="level-btn" class="garage-btn">CHOOSE TRACK & LEVEL <span>＋</span></button><div id="selected-level-label" class="selected-car-label">LEVEL 1 · COASTLINE CIRCUIT</div><button id="garage-btn" class="garage-btn">CHOOSE YOUR CAR <span>＋</span></button>
         <div id="selected-car-label" class="selected-car-label">SELECTED: APEX GT</div>
         <button id="start-btn" class="primary-btn">START RACE <span>→</span></button>
-        <div class="small-note">SOLO MODE · AI OPPONENTS</div>
+        <div class="small-note">SOLO MODE · AI OPPONENTS</div><div id="offline-note" class="offline-note">OFFLINE PLAY AVAILABLE AFTER FIRST LOAD</div>
       </div>
     </section>
     <section id="level-screen" class="screen hidden"><div class="garage-panel"><div class="garage-heading"><div><div class="overline">LAVIE WORLD TOUR</div><h2>CHOOSE YOUR ROUTE</h2><p>12 levels · different roads · rising difficulty.</p></div><button id="close-levels" class="close-garage">×</button></div><div id="level-grid" class="level-grid"></div><div class="garage-footer"><div id="level-selected" class="garage-selected">LEVEL 1 · COASTLINE CIRCUIT</div><button id="confirm-level" class="primary-btn">CONFIRM ROUTE →</button></div></div></section><section id="garage-screen" class="screen hidden"><div class="garage-panel"><div class="garage-heading"><div><div class="overline">LAVIE MOTORSPORT</div><h2>THE GARAGE</h2><p>Choose your machine. Each car has its own performance setup.</p></div><button id="close-garage" class="close-garage">×</button></div><div id="garage-grid" class="garage-grid"></div><div class="garage-footer"><div id="garage-selected" class="garage-selected">APEX GT · SUPERCAR</div><button id="confirm-car" class="primary-btn">CONFIRM CAR →</button></div></div></section>
