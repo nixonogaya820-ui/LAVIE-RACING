@@ -160,10 +160,10 @@ const carCatalog=[
  {id:"vortex",name:"VORTEX X",type:"HYPERCAR",color:0xff315f,accent:0xffffff,top:425,accel:39,handling:2.9,brake:50,assetKey:"red"},
  {id:"gt3",name:"STORM GT3",type:"GT RACING",color:0x42a5ff,accent:0xffffff,top:315,accel:31,handling:3.8,brake:52,assetKey:"blue"},
  {id:"formula",name:"FORMULA X",type:"FORMULA",color:0xffa23b,accent:0x202020,top:380,accel:42,handling:4.2,brake:58,assetKey:"black"},
- {id:"volt",name:"VOLT E-R",type:"ELECTRIC",color:0x9c7bff,accent:0xffffff,top:340,accel:45,handling:3.6,brake:49},
- {id:"drift",name:"SLIDE RX",type:"DRIFT",color:0xffffff,accent:0xff477e,top:295,accel:33,handling:4.5,brake:43,wing:true},
- {id:"rally",name:"DIRT HAWK",type:"RALLY",color:0x43c78b,accent:0x13261c,top:270,accel:30,handling:4.1,brake:46},
- {id:"proto",name:"LE MANS P1",type:"PROTOTYPE",color:0xe5e8ed,accent:0x303846,top:395,accel:37,handling:3.7,brake:55,wing:true}
+ {id:"volt",name:"VOLT E-R",type:"ELECTRIC",color:0x9c7bff,accent:0xffffff,top:340,accel:45,handling:3.6,brake:49,assetKey:"blue"},
+ {id:"drift",name:"SLIDE RX",type:"DRIFT",color:0xffffff,accent:0xff477e,top:295,accel:33,handling:4.5,brake:43,assetKey:"red"},
+ {id:"rally",name:"DIRT HAWK",type:"RALLY",color:0x43c78b,accent:0x13261c,top:270,accel:30,handling:4.1,brake:46,assetKey:"black"},
+ {id:"proto",name:"LE MANS P1",type:"PROTOTYPE",color:0xe5e8ed,accent:0x303846,top:395,accel:37,handling:3.7,brake:55,assetKey:"player"}
 ];
 let selectedCar=carCatalog[0];
 let player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);scene.add(player);
