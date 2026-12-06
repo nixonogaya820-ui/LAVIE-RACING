@@ -23,6 +23,8 @@ On touchscreens, use the on-screen steering, accelerator and brake buttons.
 ## Current features
 
 - Three-dimensional oval circuit and player car
+- Eight selectable car classes: supercar, hypercar, GT racing, formula, electric, drift, rally and prototype
+- Individual top-speed, acceleration, handling and braking stats for every car
 - Three AI opponents for solo races
 - Three-lap race, timer, speed, gear and position HUD
 - Keyboard and touchscreen controls
