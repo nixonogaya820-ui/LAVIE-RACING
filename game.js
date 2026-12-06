@@ -75,7 +75,7 @@ function buildTrack(level){
  for(let i=0;i<=segments;i++){
   const u=i/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u);
   const n=new THREE.Vector3(-t.z,0,t.x).normalize();
-  positions.push(p.x+n.x*half,.035,p.z+n.z*half,p.x-n.x*half,.035,p.z-n.z*half);uvs.push(0,i/segments,1,i/segments);
+  positions.push(p.x+n.x*half,.085,p.z+n.z*half,p.x-n.x*half,.085,p.z-n.z*half);uvs.push(0,i/segments,1,i/segments);
   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
  const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
@@ -85,48 +85,61 @@ function buildTrack(level){
  function ribbon(offset,width,y,material){
   const v=[],idx=[];
   for(let i=0;i<=segments;i++){const u=i/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize(),a=offset-width/2,b=offset+width/2;v.push(p.x+n.x*a,y,p.z+n.z*a,p.x+n.x*b,y,p.z+n.z*b);if(i<segments){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3);}}
-  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();trackGroup.add(new THREE.Mesh(g,material));
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();const ribbonMat=material.clone();ribbonMat.side=THREE.DoubleSide;trackGroup.add(new THREE.Mesh(g,ribbonMat));
  }
- ribbon(-half+.28,.22,.09,edgeMat);ribbon(half-.28,.22,.09,edgeMat);
+ ribbon(-half+.28,.34,.145,edgeMat);ribbon(half-.28,.34,.145,edgeMat);
  // Modern multi-lane road markings, including a dashed centre line.
  for(const laneOffset of [-roadWidth/6,0,roadWidth/6]){
   if(laneOffset===0)continue;
-  for(let i=0;i<segments;i+=7){const u=(i+1)/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,1.65),lineMat);dash.position.set(p.x+n.x*laneOffset,.105,p.z+n.z*laneOffset);dash.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(dash);}
+  for(let i=0;i<segments;i+=7){const u=(i+1)/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,1.65),lineMat);dash.position.set(p.x+n.x*laneOffset,.17,p.z+n.z*laneOffset);dash.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(dash);}
  }
  // Broken white centre line for clear lane guidance.
  for(let i=0;i<segments;i+=6){
   const u=(i+1)/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
   const g=new THREE.BoxGeometry(.16,.035,2.2),dash=new THREE.Mesh(g,lineMat);
-  dash.position.set(p.x,.105,p.z);dash.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(dash);
+  dash.position.set(p.x,.17,p.z);dash.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(dash);
  }
  // Start/finish stripe across the full road.
  const startP=trackCurve.getPointAt(0),startT=trackCurve.getTangentAt(0),startN=new THREE.Vector3(-startT.z,0,startT.x).normalize();
- for(let i=0;i<12;i++){const tile=new THREE.Mesh(new THREE.BoxGeometry(roadWidth/12,.045,1.1),mat(i%2?0x17191e:0xf5f5f1));tile.position.set(startP.x+startN.x*(-half+(i+.5)*roadWidth/12),.13,startP.z+startN.z*(-half+(i+.5)*roadWidth/12));tile.rotation.y=Math.atan2(startT.x,startT.z);trackGroup.add(tile);}
+ for(let i=0;i<12;i++){const tile=new THREE.Mesh(new THREE.BoxGeometry(roadWidth/12,.045,1.1),mat(i%2?0x17191e:0xf5f5f1));tile.position.set(startP.x+startN.x*(-half+(i+.5)*roadWidth/12),.19,startP.z+startN.z*(-half+(i+.5)*roadWidth/12));tile.rotation.y=Math.atan2(startT.x,startT.z);trackGroup.add(tile);}
  // Red and white racing kerbs on both road edges.
  const curbRed=mat(0xd92335,.72),curbWhite=mat(0xf4f4f1,.72);
  for(let i=0;i<segments;i+=2){
   const u=(i+.5)/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
   for(const side of [-1,1]){
    const curb=new THREE.Mesh(new THREE.BoxGeometry(.72,.12,1.35),Math.floor(i/2)%2?curbRed:curbWhite);
-   curb.position.set(p.x+n.x*(half-.12)*side,.12,p.z+n.z*(half-.12)*side);
+   curb.position.set(p.x+n.x*(half-.12)*side,.18,p.z+n.z*(half-.12)*side);
    curb.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(curb);
   }
  }
  // Safety barriers following the bends.
  const barrierMat=mat(level.id===6?0x7768d8:0xd6d9df,.55,.35);
- for(let i=0;i<segments;i+=3){const u=i/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+ for(let i=0;i<segments;i+=2){const u=i/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
   for(const side of [-1,1]){const x=p.x+n.x*(half+1.25)*side,z=p.z+n.z*(half+1.25)*side;
-   const rail=new THREE.Mesh(new THREE.BoxGeometry(.34,.62,2.4),barrierMat);rail.position.set(x,.65,z);rail.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(rail);
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(.42,.72,3.15),barrierMat);rail.position.set(x,.72,z);rail.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(rail);
   }
  }
  // Wider modern highway shoulders with a darker asphalt safety strip.
  const shoulderMat=mat(0x20262d,.94),shoulderEdge=mat(0xe7e9e7,.75);
- ribbon(-half-1.15,2.1,.025,shoulderMat);ribbon(half+1.15,2.1,.025,shoulderMat);
- ribbon(-half-2.18,.10,.045,shoulderEdge);ribbon(half+2.18,.10,.045,shoulderEdge);
+ ribbon(-half-1.15,2.25,.045,shoulderMat);ribbon(half+1.15,2.25,.045,shoulderMat);
+ ribbon(-half-2.32,.16,.075,shoulderEdge);ribbon(half+2.32,.16,.075,shoulderEdge);
  // Reflective road studs along the shoulder improve night-time route readability.
  const studMat=new THREE.MeshStandardMaterial({color:0xe8f3ff,emissive:0x536a83,emissiveIntensity:.45,roughness:.25,metalness:.25});
  for(let i=0;i<segments;i+=5){const u=(i+.5)/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
-  for(const side of [-1,1]){const stud=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,.22),studMat);stud.position.set(p.x+n.x*(half+1.85)*side,.075,p.z+n.z*(half+1.85)*side);stud.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(stud);}
+  for(const side of [-1,1]){const stud=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,.22),studMat);stud.position.set(p.x+n.x*(half+1.85)*side,.105,p.z+n.z*(half+1.85)*side);stud.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(stud);}
+ }
+ // Continuous crash rails and guardrail posts close the gaps between barrier sections.
+ const railMetal=mat(0xb8c2ce,.38,.72),postMetal=mat(0x687583,.58,.55);
+ for(let i=0;i<segments;i+=2){
+  const u=i/segments,p=trackCurve.getPointAt(u),q=trackCurve.getPointAt((i+2)/segments),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+  for(const side of [-1,1]){
+   const a=new THREE.Vector3(p.x+n.x*(half+1.25)*side,1.02,p.z+n.z*(half+1.25)*side);
+   const b=new THREE.Vector3(q.x+n.x*(half+1.25)*side,1.02,q.z+n.z*(half+1.25)*side);
+   const mid=a.clone().add(b).multiplyScalar(.5),delta=b.clone().sub(a);
+   const beam=new THREE.Mesh(new THREE.BoxGeometry(.18,.2,delta.length()+.18),railMetal);
+   beam.position.copy(mid);beam.rotation.y=Math.atan2(delta.x,delta.z);trackGroup.add(beam);
+   if(i%6===0){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,.95,.16),postMetal);post.position.set(a.x,.52,a.z);trackGroup.add(post);}
+  }
  }
  // Modern over-road gantries on urban and coastal highways.
  if([1,2,6,10,12].includes(level.id)){
