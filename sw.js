@@ -1,4 +1,4 @@
-const CACHE_NAME = "lavie-racing-v14";
+const CACHE_NAME = "lavie-racing-v15";
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js";
 const GLTF_LOADER_URL = "https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/loaders/GLTFLoader.js";
 const MODEL_URLS = [
