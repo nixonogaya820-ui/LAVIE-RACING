@@ -538,6 +538,17 @@ ui('graphics-quality').addEventListener('change',e=>{
 });
 renderGarage();renderLevels();syncChallengeProps();updateDamageHud();
 let steeringMode=localStorage.getItem('lavieSteeringMode')||'buttons';
+let touchControlsEnabled=localStorage.getItem('lavieTouchControls')===null?(navigator.maxTouchPoints>0):localStorage.getItem('lavieTouchControls')==='true';
+function applyTouchControls(){
+ document.body.classList.toggle('touch-controls-enabled',touchControlsEnabled);
+ const toggle=ui('touch-controls-toggle');if(toggle)toggle.checked=touchControlsEnabled;
+}
+const touchToggle=ui('touch-controls-toggle');
+if(touchToggle)touchToggle.addEventListener('change',e=>{
+ touchControlsEnabled=e.target.checked;localStorage.setItem('lavieTouchControls',String(touchControlsEnabled));applyTouchControls();
+ toast(touchControlsEnabled?'ON-SCREEN CONTROLS ENABLED':'ON-SCREEN CONTROLS HIDDEN');
+});
+applyTouchControls();
 let steeringSensitivity=Number(localStorage.getItem('lavieSteeringSensitivity')||1);
 let tiltSteer=0,orientationEnabled=false;
 function applySteeringMode(){
