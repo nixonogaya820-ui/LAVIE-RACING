@@ -107,7 +107,8 @@ function update(dt){
   state.speed+=accel*dt;state.speed-=braking*dt;state.speed-= (state.gas?1.8:7.5)*dt;
   if(state.hand)state.speed-=24*dt;
   state.speed=THREE.MathUtils.clamp(state.speed,0,selectedCar.top/3.6);
-  state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?selectedCar.handling*1.8:selectedCar.handling),-4.5,4.5);\n  if(Math.abs(state.lane)>roadWidth*.31)state.speed=Math.max(0,state.speed-(16/currentLevel.grip)*dt);
+  state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?selectedCar.handling*1.8:selectedCar.handling),-4.5,4.5);
+  if(Math.abs(state.lane)>roadWidth*.31)state.speed=Math.max(0,state.speed-(16/currentLevel.grip)*dt);
   // Keep player near the racing line; steering changes angular travel speed.
   state.distance+=(state.speed/3.6)*dt;
   const t=state.distance/trackLength*Math.PI*2;
