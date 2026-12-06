@@ -537,8 +537,44 @@ ui('graphics-quality').addEventListener('change',e=>{
  toast('GRAPHICS: '+e.target.value.toUpperCase());
 });
 renderGarage();renderLevels();syncChallengeProps();updateDamageHud();
+let steeringMode=localStorage.getItem('lavieSteeringMode')||'buttons';
+let steeringSensitivity=Number(localStorage.getItem('lavieSteeringSensitivity')||1);
+let tiltSteer=0,orientationEnabled=false;
+function applySteeringMode(){
+ const modeSelect=ui('steering-mode'),sensitivity=ui('steering-sensitivity'),value=ui('steering-sensitivity-value');
+ if(modeSelect)modeSelect.value=steeringMode;
+ if(sensitivity)sensitivity.value=String(steeringSensitivity);
+ if(value)value.textContent=steeringSensitivity.toFixed(1)+'×';
+ document.querySelector('.steer-controls')?.classList.toggle('tilt-mode',steeringMode==='tilt');
+}
+async function enableTiltSteering(){
+ try{
+  if(typeof DeviceOrientationEvent==='undefined')throw new Error('not supported');
+  if(typeof DeviceOrientationEvent.requestPermission==='function'){
+   const permission=await DeviceOrientationEvent.requestPermission();
+   if(permission!=='granted')throw new Error('permission denied');
+  }
+  orientationEnabled=true;
+  toast('TILT STEERING ENABLED · TILT YOUR PHONE');
+ }catch(error){steeringMode='buttons';localStorage.setItem('lavieSteeringMode',steeringMode);applySteeringMode();toast('MOTION ACCESS UNAVAILABLE · TOUCH BUTTONS ACTIVE');}
+}
+addEventListener('deviceorientation',event=>{
+ if(!orientationEnabled||steeringMode!=='tilt'||event.gamma===null)return;
+ tiltSteer=THREE.MathUtils.clamp(event.gamma/24,-1,1);
+});
+const steeringSelect=ui('steering-mode');
+if(steeringSelect)steeringSelect.addEventListener('change',async e=>{
+ steeringMode=e.target.value;localStorage.setItem('lavieSteeringMode',steeringMode);
+ if(steeringMode==='tilt')await enableTiltSteering();else{orientationEnabled=false;tiltSteer=0;applySteeringMode();toast('TOUCH BUTTON STEERING');}
+});
+const sensitivityControl=ui('steering-sensitivity');
+if(sensitivityControl)sensitivityControl.addEventListener('input',e=>{
+ steeringSensitivity=Number(e.target.value);localStorage.setItem('lavieSteeringSensitivity',String(steeringSensitivity));
+ ui('steering-sensitivity-value').textContent=steeringSensitivity.toFixed(1)+'×';
+});
+applySteeringMode();
 let lastFrame=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;state.gas=!!(keys.ArrowUp||keys.KeyW);state.brake=!!(keys.ArrowDown||keys.KeyS);state.steer=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0);state.hand=!!keys.Space;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;state.gas=!!(keys.ArrowUp||keys.KeyW);state.brake=!!(keys.ArrowDown||keys.KeyS);const keyboardSteer=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0);state.steer=(steeringMode==='tilt'&&orientationEnabled?tiltSteer:keyboardSteer)*steeringSensitivity;state.hand=!!keys.Space;
  if(state.cameraShake>0){state.cameraShake=Math.max(0,state.cameraShake-dt*2.8);camera.position.x+=(Math.random()-.5)*state.cameraShake*.35;camera.position.y+=(Math.random()-.5)*state.cameraShake*.25;}
  update(dt);renderer.render(scene,camera);}
 requestAnimationFrame(frame);
