@@ -272,7 +272,7 @@ function renderGarage(){
 }
 function openGarage(){renderGarage();ui('garage-screen').classList.remove('hidden');}
 function closeGarage(){ui('garage-screen').classList.add('hidden');}
-function applySelectedCar(){scene.remove(player);player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);const model=loadedCarModels[selectedCar.assetKey||'player'];if(model)player.add(model.clone(true));scene.add(player);placeCar(player,state.distance,state.lane);}
+function applySelectedCar(){scene.remove(player);player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);attachCarModel(player,selectedCar.assetKey||'player');scene.add(player);placeCar(player,state.distance,state.lane);}
 ui('level-btn').onclick=openLevels;ui('close-levels').onclick=()=>ui('level-screen').classList.add('hidden');ui('confirm-level').onclick=confirmLevel;ui('garage-btn').onclick=openGarage;ui('close-garage').onclick=closeGarage;ui('confirm-car').onclick=()=>{applySelectedCar();closeGarage();toast(selectedCar.name+' SELECTED');};
 ui('start-btn').onclick=()=>{applySelectedCar();start();};ui('resume-btn').onclick=pause;ui('pause-btn').onclick=pause;ui('restart-btn').onclick=reset;ui('again-btn').onclick=reset;
 ui('sound-btn').onclick=()=>toast('Engine audio is not available yet.');
