@@ -71,14 +71,14 @@ function buildTrack(level){
  trackCurve=new THREE.CatmullRomCurve3(pts,true,"catmullrom",.42);
  trackLength=trackCurve.getLength();
  const segments=240,half=roadWidth/2;
- const positions=[],indices=[];
+ const positions=[],uvs=[],indices=[];
  for(let i=0;i<=segments;i++){
   const u=i/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u);
   const n=new THREE.Vector3(-t.z,0,t.x).normalize();
-  positions.push(p.x+n.x*half,.035,p.z+n.z*half,p.x-n.x*half,.035,p.z-n.z*half);
+  positions.push(p.x+n.x*half,.035,p.z+n.z*half,p.x-n.x*half,.035,p.z-n.z*half);uvs.push(0,i/segments,1,i/segments);
   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
- const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
+ const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
  const roadMaterial=new THREE.MeshStandardMaterial({color:0xb9b9b9,map:asphaltTexture,roughness:.98,metalness:0,side:THREE.DoubleSide});
  const road=new THREE.Mesh(roadGeo,roadMaterial);road.rotation.x=0;road.receiveShadow=true;trackGroup.add(road);
  const lineMat=mat(0xf0eee2,.7),edgeMat=mat(0xfff6d5,.7);
