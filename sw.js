@@ -1,4 +1,4 @@
-const CACHE_NAME = "lavie-racing-v2";
+const CACHE_NAME = "lavie-racing-v3";
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
 const APP_SHELL = [
   "./",
