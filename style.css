@@ -54,3 +54,11 @@
 @media(max-height:560px){.game-tabs{top:68px}.race-hud{top:112px}.utility-panel{max-height:78vh;overflow:auto}}
 
 @media(max-width:700px){.damage-hud{top:184px;right:10px}.race-hud{top:122px}}
+
+/* More premium model-selection cards and route-world presentation */
+.car-option{background:linear-gradient(145deg,rgba(34,43,58,.78),rgba(9,13,22,.88));border-radius:7px;overflow:hidden}
+.car-option.active{background:linear-gradient(145deg,rgba(214,255,63,.16),rgba(9,13,22,.94))}
+.car-swatch{height:72px;border-radius:4px;background:radial-gradient(ellipse at 50% 75%,rgba(110,135,160,.32),transparent 65%),linear-gradient(145deg,#1a2636,#0b111c)}
+.car-swatch:before{width:92px;height:29px;border-radius:11px 22px 8px 8px;box-shadow:0 9px 14px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.35)}
+.car-swatch:after{width:34px;height:11px;top:18px;left:calc(50% - 17px);background:linear-gradient(90deg,#172331,#52677b);border:1px solid rgba(255,255,255,.12)}
+.car-option small{font-size:8px;color:#c2ccda}
