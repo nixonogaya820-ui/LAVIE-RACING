@@ -16,10 +16,8 @@ renderer.toneMappingExposure = 1.05;
 root.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xdcecff, 0x52634e, 2.1));
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
-sun.position.set(-35, 65, 30); sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -85; sun.shadow.camera.right = 85; sun.shadow.camera.top = 85; sun.shadow.camera.bottom = -85;
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.0);
+sun.position.set(-35, 65, 30); sun.castShadow = false;
 scene.add(sun);
 
 const mat = (color, roughness=0.85, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
@@ -71,7 +69,7 @@ const player=makeCar(0xd6ff3f,0x182015);scene.add(player);
 const bots=[makeCar(0xff477e,0xffffff),makeCar(0x42a5ff,0xffffff),makeCar(0xffa23b,0x252525)];bots.forEach(b=>scene.add(b));
 
 const totalLaps=3, trackLength=2*Math.PI*Math.sqrt((rx*rx+rz*rz)/2);
-const state={running:false,paused:false,finished:false,speed:0,heading:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false};
+const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false};
 const botState=bots.map((_,i)=>({distance:10+i*5,speed:17+i*1.2,offset:(i-1)*2.5}));
 const ui=id=>document.getElementById(id);
 function positionOnTrack(distance,offset=0){const t=distance/trackLength*Math.PI*2;const x=Math.cos(t)*(rx+offset),z=Math.sin(t)*(rz+offset);return {x,z,t};}
@@ -80,7 +78,7 @@ placeCar(player,0);botState.forEach((b,i)=>placeCar(b.distance,b.offset));
 function toast(s){const el=ui('toast');el.textContent=s;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1700);}
 function start(){if(state.finished)reset();state.running=true;state.paused=false;ui('start-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('status').textContent='RACE IN PROGRESS';state.last=performance.now();}
 function pause(){if(!state.running||state.finished)return;state.paused=!state.paused;ui('pause-screen').classList.toggle('hidden',!state.paused);ui('status').textContent=state.paused?'PAUSED':'RACE IN PROGRESS';state.last=performance.now();}
-function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.heading=0;state.distance=0;state.lap=1;state.time=0;botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=17+i*1.2;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / 3</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
+function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.lap=1;state.time=0;botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=17+i*1.2;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / 3</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
 function finish(){state.finished=true;state.running=false;ui('finish-screen').classList.remove('hidden');const rank=rankOfPlayer();ui('finish-title').textContent=rank===1?'YOU WIN!':'RACE COMPLETE';ui('finish-copy').textContent='Finished in '+formatTime(state.time)+' · Position '+rank+' of 4';ui('status').textContent='FINISHED';}
 function rankOfPlayer(){return 1+botState.filter(b=>b.distance>state.distance).length;}
 function formatTime(t){const m=Math.floor(t/60),s=Math.floor(t%60),ms=Math.floor((t%1)*1000);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(ms).padStart(3,'0');}
@@ -91,8 +89,7 @@ function update(dt){
   state.speed+=accel*dt;state.speed-=braking*dt;state.speed-= (state.gas?1.8:7.5)*dt;
   if(state.hand)state.speed-=24*dt;
   state.speed=THREE.MathUtils.clamp(state.speed,0,62);
-  const steerPower=(.55+state.speed/62)*1.65;
-  state.heading+=state.steer*steerPower*dt*(state.hand?1.45:1);
+  state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?5.5:3.2),-4.5,4.5);
   // Keep player near the racing line; steering changes angular travel speed.
   state.distance+=(state.speed/3.6)*dt*(1+state.steer*.22);
   const t=state.distance/trackLength*Math.PI*2;
@@ -100,7 +97,7 @@ function update(dt){
   player.position.set(p.x,0,p.z);player.rotation.y=-p.t-state.steer*.12;
   botState.forEach((b,i)=>{b.distance+=(b.speed*dt);if(b.distance>=trackLength*totalLaps)b.distance=trackLength*totalLaps;placeCar(bots[i],b.distance,b.offset);});
   const lapNow=Math.min(totalLaps,Math.floor(state.distance/trackLength)+1);
-  if(lapNow!==state.lap){state.lap=lapNow;toast(lapNow>totalLaps?'FINISH!':'LAP '+lapNow);}
+  if(lapNow!==state.lap){state.lap=lapNow;toast('LAP '+lapNow);}
   ui('lap').innerHTML=Math.min(state.lap,totalLaps)+'<span> / 3</span>';
   ui('position').innerHTML=rankOfPlayer()+'<span> / 4</span>';
   ui('timer').textContent=formatTime(state.time);
@@ -110,7 +107,7 @@ function update(dt){
  }
  // Smooth chase camera.
  const target=new THREE.Vector3(player.position.x,1.2,player.position.z);
- const forward=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
+ const forward=new THREE.Vector3(-Math.sin(player.rotation.y),0,-Math.cos(player.rotation.y));
  const desired=target.clone().add(forward.clone().multiplyScalar(-10)).add(new THREE.Vector3(0,6,0));
  camera.position.lerp(desired,.08);camera.lookAt(target.clone().add(forward.multiplyScalar(5)));
 }
