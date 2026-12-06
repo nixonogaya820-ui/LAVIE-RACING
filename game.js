@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/loaders/GLTFLoader.js';
 
 const root = document.getElementById('viewport');
 const scene = new THREE.Scene();
@@ -21,6 +22,16 @@ sun.position.set(-35, 65, 30); sun.castShadow = false;
 scene.add(sun);
 
 const mat = (color, roughness=0.85, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
+// Fine-grain procedural asphalt: generated locally, no external texture download required.
+function makeAsphaltTexture(){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+ const ctx=canvas.getContext('2d');const image=ctx.createImageData(512,512);
+ let seed=93471;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<image.data.length;i+=4){const n=rand(),v= n<.08?45+rand()*15: n>.94?100+rand()*20:66+rand()*25;image.data[i]=v;image.data[i+1]=v+1;image.data[i+2]=v+3;image.data[i+3]=255;}
+ ctx.putImageData(image,0,0);
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(8,80);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return tex;
+}
+const asphaltTexture=makeAsphaltTexture();
 const trackGroup=new THREE.Group();scene.add(trackGroup);
 const trackLevels=[
 {id:1,name:"COASTLINE CIRCUIT",road:"Coastal highway",rx:43,rz:27,width:13,ground:0x537a55,roadColor:0x30343b,sky:0x8fb4c4,ai:26,grip:1,laps:3,desc:"Wide ocean-side highway"},
@@ -68,7 +79,8 @@ function buildTrack(level){
   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
  const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
- const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:level.roadColor,roughness:.94,side:THREE.DoubleSide}));road.rotation.x=0;road.receiveShadow=true;trackGroup.add(road);
+ const roadMaterial=new THREE.MeshStandardMaterial({color:0xb9b9b9,map:asphaltTexture,roughness:.98,metalness:0,side:THREE.DoubleSide});
+ const road=new THREE.Mesh(roadGeo,roadMaterial);road.rotation.x=0;road.receiveShadow=true;trackGroup.add(road);
  const lineMat=mat(0xf0eee2,.7),edgeMat=mat(0xfff6d5,.7);
  function ribbon(offset,width,y,material){
   const v=[],idx=[];
@@ -114,29 +126,40 @@ function buildTrack(level){
  if(level.id===1||level.id===10){const sea=new THREE.Mesh(new THREE.PlaneGeometry(700,700),mat(0x286c91,.4));sea.rotation.x=-Math.PI/2;sea.position.set(0,-.28,-245);trackGroup.add(sea);}
 }
 buildTrack(currentLevel);
-// Car builder: body, cabin, wheels and lights.
-function makeCar(color, accent=0xffffff, spec={}){
- const group=new THREE.Group(); const bodyMat=mat(color,.35,.25), glass= new THREE.MeshStandardMaterial({color:0x172638,roughness:.2,metalness:.3});
- const silhouette=new THREE.Shape();
- silhouette.moveTo(-.42,-2.15);silhouette.lineTo(.42,-2.15);silhouette.lineTo(.72,-1.55);silhouette.lineTo(.91,-.45);silhouette.lineTo(.88,1.35);silhouette.lineTo(.62,2.02);silhouette.lineTo(-.62,2.02);silhouette.lineTo(-.88,1.35);silhouette.lineTo(-.91,-.45);silhouette.lineTo(-.72,-1.55);silhouette.closePath();
- const bodyGeometry=new THREE.ExtrudeGeometry(silhouette,{depth:.48,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.07,bevelThickness:.07});
- bodyGeometry.rotateX(-Math.PI/2);
- const body=new THREE.Mesh(bodyGeometry,bodyMat);body.position.y=.48;body.castShadow=true;group.add(body);
- const hood=new THREE.Mesh(new THREE.BoxGeometry(1.92,.18,1.25),bodyMat);hood.position.set(0,1.05,-1.18);group.add(hood);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.85),glass);cabin.position.set(0,1.27,.25);cabin.castShadow=true;group.add(cabin);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(1.42,.12,1.55),bodyMat);roof.position.set(0,1.66,.28);group.add(roof);
- if(spec.wing){const wing=new THREE.Mesh(new THREE.BoxGeometry(2.25,.12,.38),mat(accent,.35,.25));wing.position.set(0,1.55,1.92);group.add(wing);for(const x of [-.72,.72]){const post=new THREE.Mesh(new THREE.BoxGeometry(.08,.34,.1),bodyMat);post.position.set(x,1.38,1.9);group.add(post);}}
- if(spec.formula){const nose=new THREE.Mesh(new THREE.BoxGeometry(.48,.22,2.2),bodyMat);nose.position.set(0,.72,-2.7);group.add(nose);const fin=new THREE.Mesh(new THREE.BoxGeometry(2.3,.1,.45),bodyMat);fin.position.set(0,.68,2.2);group.add(fin);}
- for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,12),mat(0x101216,.95));wheel.rotation.z=Math.PI/2;wheel.position.set(x, .46,z);wheel.castShadow=true;group.add(wheel);}
- const stripe=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,2.7),mat(accent,.45,.1));stripe.position.set(0,1.08,.25);group.add(stripe);
- for(const x of [-.7,.7]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.08),mat(0xf8f0cf,.2));lamp.position.set(x,.84,-2.1);group.add(lamp);}
+// Real vehicle models are loaded from CC0 GLB assets, not built from primitive boxes.
+const gltfLoader=new GLTFLoader();
+const carModelUrls={
+ player:'https://cdn.mint.gg/owned-artifacts/acc954efb46bff72fba0f3f1135e5a658b6bce6c5882ff1c2259c78f5ab1bfe4',
+ red:'https://cdn.mint.gg/owned-artifacts/a48562173ee793d79703636cb0ccc623ae9b75bd3299837797fbad45f7dc6946',
+ blue:'https://cdn.mint.gg/owned-artifacts/ae7f89e79ee0f1ac526fe373eaf9c452a6e4840aebdeeca741fa8aac7dd50947',
+ black:'https://cdn.mint.gg/owned-artifacts/976c83fc5cb1b2fa07eb22a3b938efe95ad8bdb77c5e1650950ce33d3a4da6d6'
+};
+const loadedCarModels={};
+async function loadCarModel(key,url){
+ const gltf=await gltfLoader.loadAsync(url);
+ const model=gltf.scene;
+ const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
+ const length=Math.max(size.x,size.z),scale=4.25/length;
+ model.scale.setScalar(scale);
+ const scaledBox=new THREE.Box3().setFromObject(model);
+ model.position.y-=scaledBox.min.y;
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.22,o.material.roughness??.5);}}});
+ loadedCarModels[key]=model;
+ document.querySelectorAll('[data-car-loading]').forEach(el=>el.remove());
+ return model;
+}
+const carAssetPromise=Promise.all(Object.entries(carModelUrls).map(([key,url])=>loadCarModel(key,url).catch(err=>{console.error('Car model failed:',key,err);return null;})));
+function makeCar(color,accent=0xffffff,spec={}){
+ const group=new THREE.Group();group.userData.assetKey=spec.assetKey||'player';
+ const model=loadedCarModels[group.userData.assetKey]||loadedCarModels.player;
+ if(model){group.add(model.clone(true));}
  return group;
 }
 const carCatalog=[
- {id:"apex",name:"APEX GT",type:"SUPERCAR",color:0xd6ff3f,accent:0x182015,top:360,accel:34,handling:3.3,brake:48,wing:true},
- {id:"vortex",name:"VORTEX X",type:"HYPERCAR",color:0xff315f,accent:0xffffff,top:425,accel:39,handling:2.9,brake:50,wing:true},
- {id:"gt3",name:"STORM GT3",type:"GT RACING",color:0x42a5ff,accent:0xffffff,top:315,accel:31,handling:3.8,brake:52,wing:true},
- {id:"formula",name:"FORMULA X",type:"FORMULA",color:0xffa23b,accent:0x202020,top:380,accel:42,handling:4.2,brake:58,formula:true},
+ {id:"apex",name:"APEX GT",type:"SUPERCAR",color:0xd6ff3f,accent:0x182015,top:360,accel:34,handling:3.3,brake:48,assetKey:"player"},
+ {id:"vortex",name:"VORTEX X",type:"HYPERCAR",color:0xff315f,accent:0xffffff,top:425,accel:39,handling:2.9,brake:50,assetKey:"red"},
+ {id:"gt3",name:"STORM GT3",type:"GT RACING",color:0x42a5ff,accent:0xffffff,top:315,accel:31,handling:3.8,brake:52,assetKey:"blue"},
+ {id:"formula",name:"FORMULA X",type:"FORMULA",color:0xffa23b,accent:0x202020,top:380,accel:42,handling:4.2,brake:58,assetKey:"black"},
  {id:"volt",name:"VOLT E-R",type:"ELECTRIC",color:0x9c7bff,accent:0xffffff,top:340,accel:45,handling:3.6,brake:49},
  {id:"drift",name:"SLIDE RX",type:"DRIFT",color:0xffffff,accent:0xff477e,top:295,accel:33,handling:4.5,brake:43,wing:true},
  {id:"rally",name:"DIRT HAWK",type:"RALLY",color:0x43c78b,accent:0x13261c,top:270,accel:30,handling:4.1,brake:46},
@@ -222,7 +245,7 @@ function renderGarage(){
 }
 function openGarage(){renderGarage();ui('garage-screen').classList.remove('hidden');}
 function closeGarage(){ui('garage-screen').classList.add('hidden');}
-function applySelectedCar(){scene.remove(player);player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);scene.add(player);placeCar(player,state.distance,state.lane);}
+function applySelectedCar(){scene.remove(player);player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);const model=loadedCarModels[selectedCar.assetKey||'player'];if(model)player.add(model.clone(true));scene.add(player);placeCar(player,state.distance,state.lane);}
 ui('level-btn').onclick=openLevels;ui('close-levels').onclick=()=>ui('level-screen').classList.add('hidden');ui('confirm-level').onclick=confirmLevel;ui('garage-btn').onclick=openGarage;ui('close-garage').onclick=closeGarage;ui('confirm-car').onclick=()=>{applySelectedCar();closeGarage();toast(selectedCar.name+' SELECTED');};
 ui('start-btn').onclick=()=>{applySelectedCar();start();};ui('resume-btn').onclick=pause;ui('pause-btn').onclick=pause;ui('restart-btn').onclick=reset;ui('again-btn').onclick=reset;
 ui('sound-btn').onclick=()=>toast('Engine audio is not available yet.');
