@@ -6,10 +6,10 @@ scene.background = new THREE.Color(0x8fb4c4);
 scene.fog = new THREE.Fog(0x8fb4c4, 85, 230);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
 camera.position.set(0, 8, 16);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.15));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -75,7 +75,7 @@ const state={running:false,paused:false,finished:false,speed:0,heading:0,distanc
 const botState=bots.map((_,i)=>({distance:10+i*5,speed:17+i*1.2,offset:(i-1)*2.5}));
 const ui=id=>document.getElementById(id);
 function positionOnTrack(distance,offset=0){const t=distance/trackLength*Math.PI*2;const x=Math.cos(t)*(rx+offset),z=Math.sin(t)*(rz+offset);return {x,z,t};}
-function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset);car.position.set(p.x,0,p.z);car.rotation.y=-p.t-Math.PI/2;return p;}
+function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset);car.position.set(p.x,0,p.z);car.rotation.y=-p.t;return p;}
 placeCar(player,0);botState.forEach((b,i)=>placeCar(b.distance,b.offset));
 function toast(s){const el=ui('toast');el.textContent=s;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1700);}
 function start(){if(state.finished)reset();state.running=true;state.paused=false;ui('start-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('status').textContent='RACE IN PROGRESS';state.last=performance.now();}
@@ -97,7 +97,7 @@ function update(dt){
   state.distance+=(state.speed/3.6)*dt*(1+state.steer*.22);
   const t=state.distance/trackLength*Math.PI*2;
   const p=positionOnTrack(state.distance,Math.sin(state.heading)*3.5);
-  player.position.set(p.x,0,p.z);player.rotation.y=-p.t-Math.PI/2-state.steer*.12;
+  player.position.set(p.x,0,p.z);player.rotation.y=-p.t-state.steer*.12;
   botState.forEach((b,i)=>{b.distance+=(b.speed*dt);if(b.distance>=trackLength*totalLaps)b.distance=trackLength*totalLaps;placeCar(bots[i],b.distance,b.offset);});
   const lapNow=Math.min(totalLaps,Math.floor(state.distance/trackLength)+1);
   if(lapNow!==state.lap){state.lap=lapNow;toast(lapNow>totalLaps?'FINISH!':'LAP '+lapNow);}
