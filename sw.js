@@ -25,7 +25,19 @@ self.addEventListener("install", event => {
         if (response.ok) await cache.put(path, response);
       } catch (_) {}
     }
-    // Cache the Three.js engine and GLTF loader during the first online visit.\n    try { const response = await fetch(GLTF_LOADER_URL, { mode: "cors", cache: "reload" }); if (response.ok && response.type !== "opaque") await cache.put(GLTF_LOADER_URL, response); } catch (_) {}\n    // Cache the CC0 vehicle models so solo racing can work offline after setup.\n    await Promise.all(MODEL_URLS.map(async url => { try { const response = await fetch(url, { mode: "cors", cache: "reload" }); if (response.ok && response.type !== "opaque") await cache.put(url, response); } catch (_) {} }));\n    // Cache the 3D engine during the first online visit so the game can boot offline.
+    // Cache the Three.js engine and GLTF loader during the first online visit.
+    try {
+      const response = await fetch(GLTF_LOADER_URL, { mode: "cors", cache: "reload" });
+      if (response.ok && response.type !== "opaque") await cache.put(GLTF_LOADER_URL, response);
+    } catch (_) {}
+    // Cache the CC0 vehicle models so solo racing can work offline after setup.
+    await Promise.all(MODEL_URLS.map(async url => {
+      try {
+        const response = await fetch(url, { mode: "cors", cache: "reload" });
+        if (response.ok && response.type !== "opaque") await cache.put(url, response);
+      } catch (_) {}
+    }));
+    // Cache the 3D engine during the first online visit so the game can boot offline.
     try {
       const response = await fetch(THREE_URL, { mode: "cors", cache: "reload" });
       if (response.ok && response.type !== "opaque") await cache.put(THREE_URL, response);
@@ -77,10 +89,10 @@ self.addEventListener("fetch", event => {
 
   if (url.href === THREE_URL || url.href === GLTF_LOADER_URL || MODEL_URLS.includes(url.href)) {
     event.respondWith((async () => {
-      const cached = await caches.match(THREE_URL);
+      const cached = await caches.match(request);
       if (cached) return cached;
       const response = await fetch(request);
-      if (response.ok && response.type !== "opaque") (await caches.open(CACHE_NAME)).put(THREE_URL, response.clone());
+      if (response.ok && response.type !== "opaque") (await caches.open(CACHE_NAME)).put(request, response.clone());
       return response;
     })());
   }
