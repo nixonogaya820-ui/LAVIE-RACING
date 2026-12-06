@@ -27,3 +27,11 @@
 .level-option.locked{opacity:.45;cursor:not-allowed}
 .lock-label{position:absolute;right:10px;top:10px;font-size:8px;letter-spacing:1px;color:#ff9aab}
 @media(max-width:700px){.level-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:55vh}.level-option{min-height:118px;padding:10px}.level-option strong{font-size:15px}.level-option p{font-size:8px}}
+
+
+.network-status{font-size:8px;font-weight:800;letter-spacing:1.2px;color:var(--accent);padding:7px 9px;border:1px solid rgba(214,255,63,.28);border-radius:4px}
+.network-status.offline{color:#ff9aab;border-color:rgba(255,154,171,.4)}
+.install-btn{border:1px solid rgba(214,255,63,.5);background:rgba(214,255,63,.12);color:var(--accent);padding:8px 11px;border-radius:4px;font-size:9px;font-weight:900;letter-spacing:1px}
+.install-btn:disabled{opacity:.65}
+.offline-note{margin-top:11px;color:#aab2c2;font-size:8px;font-weight:700;letter-spacing:1.1px;text-align:center;line-height:1.5}
+@media(max-width:700px){.top-actions{gap:6px}.mode-label{display:none}.network-status{font-size:7px;padding:6px}.install-btn{font-size:8px;padding:7px 8px}.topbar{height:68px;padding:12px 4%}.brand{font-size:16px}.brand-mark{width:34px;height:34px}}
