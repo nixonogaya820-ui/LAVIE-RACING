@@ -227,7 +227,7 @@ carAssetPromise.then(()=>{
 }).catch(err=>console.error('Vehicle setup failed:',err));
 
 let totalLaps=currentLevel.laps;
-const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false,damage:0,challengeScore:0,checkpoint:0,impactCooldown:0};
+const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false,damage:0,nitro:100,boosting:false,challengeScore:0,checkpoint:0,impactCooldown:0,cameraShake:0};
 let challengeMode='grandprix';
 const impactEffects=[];
 const damageMarks=[];
@@ -239,6 +239,12 @@ function syncChallengeProps(){
  const names={grandprix:'GRAND PRIX · 3 RIVALS',traffic:'TRAFFIC DODGE · RIVALS',obstacles:'OBSTACLE COURSE · BARRELS',survival:'SURVIVAL · CAR CONDITION',timeattack:'TIME ATTACK · CHECKPOINTS'};
  const label=ui('challenge-label');if(label)label.textContent=names[challengeMode]||names.grandprix;
 }
+function updateNitroHud(){
+ const fill=ui('nitro-fill'),value=ui('nitro-value');
+ if(fill)fill.style.width=state.nitro+'%';
+ if(value)value.textContent=Math.round(state.nitro)+'%';
+ const button=ui('nitro-btn');if(button)button.disabled=state.nitro<8||!state.running||state.paused;
+}
 function updateDamageHud(){
  const health=Math.max(0,100-state.damage),fill=ui('damage-fill'),value=ui('damage-value');
  if(fill){fill.style.width=health+'%';fill.style.background=health<30?'#ff477e':health<60?'#ffb347':'#d6ff3f';}
@@ -246,7 +252,7 @@ function updateDamageHud(){
 }
 function impact(amount,label){
  if(state.impactCooldown>0)return;
- state.damage=Math.min(100,state.damage+amount);state.impactCooldown=.65;
+ state.damage=Math.min(100,state.damage+amount);state.impactCooldown=.65;state.cameraShake=Math.min(1.2,state.cameraShake+.8);state.nitro=Math.max(0,state.nitro-8);
  const dent=new THREE.Mesh(new THREE.BoxGeometry(.48,.075,.62),new THREE.MeshStandardMaterial({color:0x252a31,roughness:.95,metalness:.05}));
  dent.position.set((Math.random()-.5)*1.15,.72,-1.05+(Math.random()-.5)*.8);dent.rotation.set((Math.random()-.5)*.3,Math.random()*.7,(Math.random()-.5)*.45);player.add(dent);damageMarks.push(dent);
  state.speed*=.58;updateDamageHud();
@@ -290,7 +296,7 @@ function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset
 function toast(s){const el=ui('toast');el.textContent=s;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1700);}
 function start(){if(state.finished)reset();totalLaps=currentLevel.laps;state.running=true;state.paused=false;ui('start-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('status').textContent='RACE IN PROGRESS';state.last=performance.now();}
 function pause(){if(!state.running||state.finished)return;state.paused=!state.paused;ui('pause-screen').classList.toggle('hidden',!state.paused);ui('status').textContent=state.paused?'PAUSED':'RACE IN PROGRESS';state.last=performance.now();}
-function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.lap=1;state.time=0;state.damage=0;state.challengeScore=0;state.checkpoint=0;state.impactCooldown=0;damageMarks.forEach(mark=>{if(mark.parent)mark.parent.remove(mark);});damageMarks.length=0;updateDamageHud();trackGroup.children.forEach(o=>{if(o.userData.isChallengeObstacle){o.userData.hit=false;o.visible=true;}});botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=currentLevel.ai+i*2.2;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / '+totalLaps+'</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
+function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.lap=1;state.time=0;state.damage=0;state.nitro=100;state.boosting=false;state.cameraShake=0;state.challengeScore=0;state.checkpoint=0;state.impactCooldown=0;damageMarks.forEach(mark=>{if(mark.parent)mark.parent.remove(mark);});damageMarks.length=0;updateDamageHud();updateNitroHud();trackGroup.children.forEach(o=>{if(o.userData.isChallengeObstacle){o.userData.hit=false;o.visible=true;}});botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=currentLevel.ai+i*2.2;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / '+totalLaps+'</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
 function finish(){state.finished=true;state.running=false;updateResults();if(currentLevel.id>=unlockedLevel()&&currentLevel.id<12)localStorage.setItem('lavieUnlockedLevel',String(currentLevel.id+1));ui('finish-screen').classList.remove('hidden');const rank=rankOfPlayer();ui('finish-title').textContent=rank===1?'YOU WIN!':'RACE COMPLETE';ui('finish-copy').textContent='Finished in '+formatTime(state.time)+' · Position '+rank+' of 4'+(currentLevel.id<12?' · Next level unlocked!':' · World Tour complete!');ui('status').textContent='FINISHED';}
 function rankOfPlayer(){return 1+botState.filter(b=>b.distance>state.distance).length;}
 function updateResults(){
@@ -306,10 +312,13 @@ function formatTime(t){const m=Math.floor(t/60),s=Math.floor(t%60),ms=Math.floor
 function update(dt){
  if(state.running&&!state.paused&&!state.finished){
   state.time+=dt;
-  const accel=state.gas?selectedCar.accel:0, braking=state.brake?selectedCar.brake:0;
-  state.speed+=accel*dt;state.speed-=braking*dt;state.speed-= (state.gas?1.8:7.5)*dt;
+  state.boosting=!!keys.ShiftLeft||!!keys.ShiftRight||!!keys.Nitro;
+  if(state.boosting&&state.nitro>0){state.nitro=Math.max(0,state.nitro-26*dt);}else{state.nitro=Math.min(100,state.nitro+5.5*dt);state.boosting=false;}
+  const accel=state.gas?selectedCar.accel*(state.boosting?2.05:1):0, braking=state.brake?selectedCar.brake:0;
+  state.speed+=accel*dt+(state.boosting?15*dt:0);
+  updateNitroHud();state.speed-=braking*dt;state.speed-= (state.gas?1.8:7.5)*dt;
   if(state.hand)state.speed-=24*dt;
-  state.speed=THREE.MathUtils.clamp(state.speed,0,selectedCar.top/3.6);
+  state.speed=THREE.MathUtils.clamp(state.speed,0,selectedCar.top/3.6*(state.boosting?1.18:1));
   state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?selectedCar.handling*1.8:selectedCar.handling),-roadWidth/2-1.1,roadWidth/2+1.1);
   if(state.damage>0)state.speed=Math.max(0,state.speed-(state.damage*.012)*dt);
   if(challengeMode==='survival'&&state.damage>=75){state.speed=Math.min(state.speed,16);}
@@ -320,7 +329,12 @@ function update(dt){
   const t=state.distance/trackLength*Math.PI*2;
   const p=positionOnTrack(state.distance,state.lane);
   player.position.set(p.x,0,p.z);player.rotation.y=p.t-state.steer*.12;
-  botState.forEach((b,i)=>{b.distance+=(b.speed*dt);if(b.distance>=trackLength*totalLaps)b.distance=trackLength*totalLaps;placeCar(bots[i],b.distance,b.offset);});
+  botState.forEach((b,i)=>{
+   b.distance+=(b.speed*dt);if(b.distance>=trackLength*totalLaps)b.distance=trackLength*totalLaps;
+   const weave=Math.sin(state.time*(.75+i*.13)+i*2.1)*.65;
+   b.offset=THREE.MathUtils.clamp((i-1)*2.7+weave,-roadWidth*.29,roadWidth*.29);
+   placeCar(bots[i],b.distance,b.offset);
+  });
   checkCollisions(dt);
   if(state.damage>=100){updateDamageHud();return;}
   if(challengeMode==='traffic'||challengeMode==='obstacles')state.challengeScore+=dt;
@@ -341,10 +355,12 @@ function update(dt){
  camera.position.lerp(desired,.08);camera.lookAt(target.clone().add(forward.multiplyScalar(5)));
 }
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyP')pause();if(e.code==='KeyR')reset();});
-addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyP')pause();if(e.code==='KeyR')reset();if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.Nitro=true;});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.Nitro=false;});
 function bindHold(id,key){const el=ui(id);const on=()=>{keys[key]=true;};const off=()=>{keys[key]=false;};el.addEventListener('pointerdown',e=>{e.preventDefault();on();});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,off));}
 bindHold('left-btn','ArrowLeft');bindHold('right-btn','ArrowRight');bindHold('gas-btn','ArrowUp');bindHold('brake-btn','ArrowDown');
+const nitroButton=ui('nitro-btn');
+if(nitroButton){nitroButton.addEventListener('pointerdown',e=>{e.preventDefault();keys.Nitro=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>nitroButton.addEventListener(ev,()=>keys.Nitro=false));}
 let selectedLevel=currentLevel;
 function renderLevels(){const grid=ui('level-grid');grid.innerHTML='';const unlocked=unlockedLevel();trackLevels.forEach(level=>{const locked=level.id>unlocked,card=document.createElement('button');card.className='level-option'+(selectedLevel.id===level.id?' active':'')+(locked?' locked':'');card.disabled=locked;card.innerHTML='<span class="level-number">LEVEL '+String(level.id).padStart(2,'0')+'</span><strong>'+level.name+'</strong><small>'+level.road+' · '+level.laps+' laps</small><p>'+level.desc+'</p><b class="level-difficulty">DIFFICULTY '+level.id+'/12</b>'+(locked?'<span class="lock-label">LOCKED</span>':'');card.onclick=()=>{selectedLevel=level;renderLevels();};grid.appendChild(card);});ui('level-selected').textContent='LEVEL '+selectedLevel.id+' · '+selectedLevel.name;}
 function openLevels(){selectedLevel=currentLevel;renderLevels();ui('level-screen').classList.remove('hidden');}
@@ -365,6 +381,7 @@ function applySelectedCar(){scene.remove(player);player=makeCar(selectedCar.colo
 ui('level-btn').onclick=openLevels;ui('close-levels').onclick=()=>ui('level-screen').classList.add('hidden');ui('confirm-level').onclick=confirmLevel;ui('garage-btn').onclick=openGarage;ui('close-garage').onclick=closeGarage;ui('confirm-car').onclick=()=>{applySelectedCar();closeGarage();toast(selectedCar.name+' SELECTED');};
 ui('start-btn').onclick=()=>{applySelectedCar();start();};ui('resume-btn').onclick=pause;ui('pause-btn').onclick=pause;ui('restart-btn').onclick=reset;ui('again-btn').onclick=reset;
 ui('sound-btn').onclick=()=>toast('Engine audio is not available yet.');
+updateNitroHud();
 const challengeSelect=ui('challenge-mode');
 if(challengeSelect)challengeSelect.addEventListener('change',e=>{
  challengeMode=e.target.value;
@@ -391,7 +408,9 @@ ui('graphics-quality').addEventListener('change',e=>{
 });
 renderGarage();renderLevels();syncChallengeProps();updateDamageHud();
 let lastFrame=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;state.gas=!!(keys.ArrowUp||keys.KeyW);state.brake=!!(keys.ArrowDown||keys.KeyS);state.steer=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0);state.hand=!!keys.Space;update(dt);renderer.render(scene,camera);}
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;state.gas=!!(keys.ArrowUp||keys.KeyW);state.brake=!!(keys.ArrowDown||keys.KeyS);state.steer=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0);state.hand=!!keys.Space;
+ if(state.cameraShake>0){state.cameraShake=Math.max(0,state.cameraShake-dt*2.8);camera.position.x+=(Math.random()-.5)*state.cameraShake*.35;camera.position.y+=(Math.random()-.5)*state.cameraShake*.25;}
+ update(dt);renderer.render(scene,camera);}
 requestAnimationFrame(frame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.15));});
 
