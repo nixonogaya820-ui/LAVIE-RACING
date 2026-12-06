@@ -122,7 +122,7 @@
 </script>
 
 <script>
-/* Menu safety net: keep the garage and level picker usable even if 3D/WebGL fails. */
+/* Keep menu controls usable, but never replace the 3D race with a fake 2D screen. */
 (() => {
   const $ = id => document.getElementById(id);
   const levels = [
@@ -131,83 +131,28 @@
     ["CANYON EDGE","Canyon road"],["JUNGLE SPRINT","Jungle route"],["FROSTLINE GP","Snow road"],
     ["STORM HARBOR","Harbor route"],["VOLCANO RING","Volcanic road"],["LEGENDS GP","Championship"]
   ];
-  const cars = ["APEX GT · SUPERCAR","VORTEX X · HYPERCAR","STORM GT3 · GT RACING","FORMULA X · FORMULA",
-    "VOLT E-R · ELECTRIC","SLIDE RX · DRIFT","DIRT HAWK · RALLY","LE MANS P1 · PROTOTYPE"];
-  let chosenLevel = 0, chosenCar = 0;
-  const show = id => $(id)?.classList.remove("hidden");
-  const hide = id => $(id)?.classList.add("hidden");
-  const fill = (gridId, items, selected, onPick) => {
-    const grid = $(gridId); if (!grid || grid.children.length) return;
-    items.forEach((item,i) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = gridId === "level-grid" ? "level-option" : "car-option";
-      b.innerHTML = gridId === "level-grid"
-        ? '<span class="level-number">LEVEL '+String(i+1).padStart(2,"0")+'</span><strong>'+item[0]+'</strong><small>'+item[1]+'</small><b class="level-difficulty">DIFFICULTY '+(i+1)+'/12</b>'
-        : '<strong>'+item+'</strong>';
-      b.addEventListener("click", () => { onPick(i); [...grid.children].forEach((x,j)=>x.classList.toggle("active",j===i)); });
-      grid.appendChild(b);
-    });
+  const cars = ["APEX GT · SUPERCAR","VORTEX X · HYPERCAR","STORM GT3 · GT RACING","FORMULA X · FORMULA","VOLT E-R · ELECTRIC","SLIDE RX · DRIFT","DIRT HAWK · RALLY","LE MANS P1 · PROTOTYPE"];
+  let chosenLevel=0,chosenCar=0;
+  const show=id=>$(id)?.classList.remove("hidden"),hide=id=>$(id)?.classList.add("hidden");
+  const fill=(id,items,selected,onPick)=>{
+    const grid=$(id);if(!grid||grid.children.length)return;
+    items.forEach((item,i)=>{const btn=document.createElement("button");btn.type="button";btn.className=id==="level-grid"?"level-option":"car-option";
+      btn.innerHTML=id==="level-grid"?'<span class="level-number">LEVEL '+String(i+1).padStart(2,"0")+'</span><strong>'+item[0]+'</strong><small>'+item[1]+'</small><b class="level-difficulty">DIFFICULTY '+(i+1)+'/12</b>':'<strong>'+item+'</strong>';
+      btn.onclick=()=>{onPick(i);[...grid.children].forEach((x,j)=>x.classList.toggle("active",j===i));};grid.appendChild(btn);});
     [...grid.children].forEach((x,i)=>x.classList.toggle("active",i===selected));
   };
-  $("level-btn")?.addEventListener("click", () => { fill("level-grid",levels,chosenLevel,i=>{chosenLevel=i;$("level-selected").textContent="LEVEL "+(i+1)+" · "+levels[i][0];}); show("level-screen"); });
-  $("garage-btn")?.addEventListener("click", () => { fill("garage-grid",cars,chosenCar,i=>{chosenCar=i;$("garage-selected").textContent=cars[i];}); show("garage-screen"); });
+  $("level-btn")?.addEventListener("click",()=>{fill("level-grid",levels,chosenLevel,i=>{chosenLevel=i;$("level-selected").textContent="LEVEL "+(i+1)+" · "+levels[i][0];});show("level-screen");});
+  $("garage-btn")?.addEventListener("click",()=>{fill("garage-grid",cars,chosenCar,i=>{chosenCar=i;$("garage-selected").textContent=cars[i];});show("garage-screen");});
   $("close-levels")?.addEventListener("click",()=>hide("level-screen"));
   $("close-garage")?.addEventListener("click",()=>hide("garage-screen"));
-  $("confirm-level")?.addEventListener("click",()=>{ $("selected-level-label").textContent="LEVEL "+(chosenLevel+1)+" · "+levels[chosenLevel][0]; hide("level-screen"); });
-  $("confirm-car")?.addEventListener("click",()=>{ $("selected-car-label").textContent="SELECTED: "+cars[chosenCar].split(" · ")[0]; hide("garage-screen"); });
-  // If the Three.js module did not initialise, provide a playable lightweight fallback race.
-  $("start-btn")?.addEventListener("click", () => {
-    if (window.__lavieGameReady) return;
-    const view = $("viewport");
-    if (!view || view.querySelector("#fallback-race")) return;
-    hide("start-screen");
-    const canvas = document.createElement("canvas");
-    canvas.id = "fallback-race"; canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;background:#17251f";
-    view.appendChild(canvas);
-    const ctx = canvas.getContext("2d");
-    const keys = Object.create(null); let speed = 0, lane = 0, lap = 1, last = 0, elapsed = 0;
-    const resize = () => { canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio; };
-    resize(); addEventListener("resize", resize);
-    addEventListener("keydown", e => { keys[e.code] = true; });
-    addEventListener("keyup", e => { keys[e.code] = false; });
-    const paint = now => {
-      const dt = Math.min((now-last)/1000,.04); last=now;
-      if (keys.ArrowUp || keys.KeyW) speed=Math.min(230,speed+90*dt); else speed=Math.max(0,speed-35*dt);
-      if (keys.ArrowLeft || keys.KeyA) lane=Math.max(-1,lane-2.1*dt);
-      if (keys.ArrowRight || keys.KeyD) lane=Math.min(1,lane+2.1*dt);
-      if (keys.ArrowDown || keys.KeyS) speed=Math.max(0,speed-150*dt);
-      elapsed += dt * speed / 230;
-      lap = Math.min(3,Math.floor(elapsed*3)+1);
-      const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,scale=Math.min(w/900,h/650);
-      ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#17251f";ctx.fillRect(0,0,w,h);
-      ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
-      ctx.strokeStyle="#d6ff3f";ctx.lineWidth=170;ctx.beginPath();ctx.ellipse(0,0,310,190,0,0,Math.PI*2);ctx.stroke();
-      ctx.strokeStyle="#343b43";ctx.lineWidth=155;ctx.stroke();
-      ctx.strokeStyle="#d6d9d4";ctx.lineWidth=3;ctx.setLineDash([18,16]);ctx.stroke();ctx.setLineDash([]);
-      const drawCar=(x,y,color,tilt=0)=>{
-        ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
-        ctx.fillStyle="rgba(0,0,0,.45)";ctx.beginPath();ctx.ellipse(0,5,24,43,0,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle="#090c12";
-        for(const wy of [-25,19])for(const wx of [-18,18])ctx.fillRect(wx-4,wy-9,8,18);
-        ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-15,34);ctx.lineTo(-19,15);ctx.lineTo(-17,-24);ctx.lineTo(-11,-36);ctx.lineTo(11,-36);ctx.lineTo(17,-24);ctx.lineTo(19,15);ctx.lineTo(15,34);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#b9e5f5";ctx.beginPath();ctx.moveTo(-12,-12);ctx.lineTo(-9,-27);ctx.lineTo(9,-27);ctx.lineTo(12,-12);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#17202b";ctx.fillRect(-12,5,24,12);
-        ctx.fillStyle="#fff2bd";ctx.fillRect(-13,-34,7,4);ctx.fillRect(6,-34,7,4);
-        ctx.fillStyle="#ff354f";ctx.fillRect(-13,29,7,4);ctx.fillRect(6,29,7,4);
-        ctx.restore();
-      };
-      drawCar(-45,-105,"#ff477e",-.08);
-      drawCar(105,-5,"#42a5ff",.06);
-      drawCar(lane*230,145,"#d6ff3f",lane*.12);
-      ctx.restore();
-      ctx.fillStyle="#fff";ctx.font="bold 22px Arial";ctx.fillText("LAVIE RACING · SOLO",24,38);
-      ctx.fillStyle="#d6ff3f";ctx.font="bold 34px Arial";ctx.fillText(Math.round(speed)+" KM/H",24,82);
-      ctx.fillStyle="#fff";ctx.font="18px Arial";ctx.fillText("LAP "+lap+" / 3",24,112);
-      ctx.font="14px Arial";ctx.fillText("W / ↑ ACCELERATE   A D / ← → STEER   S / ↓ BRAKE",24,h-28);
-      if(elapsed<1) requestAnimationFrame(paint); else requestAnimationFrame(paint);
-    };
-    requestAnimationFrame(paint);
-  }, true);
+  $("confirm-level")?.addEventListener("click",()=>{$("selected-level-label").textContent="LEVEL "+(chosenLevel+1)+" · "+levels[chosenLevel][0];hide("level-screen");});
+  $("confirm-car")?.addEventListener("click",()=>{$("selected-car-label").textContent="SELECTED: "+cars[chosenCar].split(" · ")[0];hide("garage-screen");});
+  $("start-btn")?.addEventListener("click",()=>{
+    if(window.__lavieGameReady)return;
+    const toast=$("toast");if(toast){toast.textContent="3D ENGINE DID NOT LOAD. Refresh the page while online.";toast.classList.add("show");}
+  },true);
+  window.addEventListener("error",e=>{const toast=$("toast");if(toast){toast.textContent="3D ENGINE ERROR: "+(e.message||"Could not start");toast.classList.add("show");}});
+  window.addEventListener("unhandledrejection",e=>{const toast=$("toast");if(toast){toast.textContent="3D ENGINE ERROR: "+String(e.reason||"Could not start");toast.classList.add("show");}});
 })();
 </script>
 </body>
