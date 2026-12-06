@@ -155,6 +155,47 @@
   $("close-garage")?.addEventListener("click",()=>hide("garage-screen"));
   $("confirm-level")?.addEventListener("click",()=>{ $("selected-level-label").textContent="LEVEL "+(chosenLevel+1)+" · "+levels[chosenLevel][0]; hide("level-screen"); });
   $("confirm-car")?.addEventListener("click",()=>{ $("selected-car-label").textContent="SELECTED: "+cars[chosenCar].split(" · ")[0]; hide("garage-screen"); });
+  // If the Three.js module did not initialise, provide a playable lightweight fallback race.
+  $("start-btn")?.addEventListener("click", () => {
+    if (window.__lavieGameReady) return;
+    const view = $("viewport");
+    if (!view || view.querySelector("#fallback-race")) return;
+    hide("start-screen");
+    const canvas = document.createElement("canvas");
+    canvas.id = "fallback-race"; canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;background:#17251f";
+    view.appendChild(canvas);
+    const ctx = canvas.getContext("2d");
+    const keys = Object.create(null); let speed = 0, lane = 0, lap = 1, last = 0, elapsed = 0;
+    const resize = () => { canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio; };
+    resize(); addEventListener("resize", resize);
+    addEventListener("keydown", e => { keys[e.code] = true; });
+    addEventListener("keyup", e => { keys[e.code] = false; });
+    const paint = now => {
+      const dt = Math.min((now-last)/1000,.04); last=now;
+      if (keys.ArrowUp || keys.KeyW) speed=Math.min(230,speed+90*dt); else speed=Math.max(0,speed-35*dt);
+      if (keys.ArrowLeft || keys.KeyA) lane=Math.max(-1,lane-2.1*dt);
+      if (keys.ArrowRight || keys.KeyD) lane=Math.min(1,lane+2.1*dt);
+      if (keys.ArrowDown || keys.KeyS) speed=Math.max(0,speed-150*dt);
+      elapsed += dt * speed / 230;
+      lap = Math.min(3,Math.floor(elapsed*3)+1);
+      const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,scale=Math.min(w/900,h/650);
+      ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#17251f";ctx.fillRect(0,0,w,h);
+      ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+      ctx.strokeStyle="#d6ff3f";ctx.lineWidth=170;ctx.beginPath();ctx.ellipse(0,0,310,190,0,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle="#343b43";ctx.lineWidth=155;ctx.stroke();
+      ctx.strokeStyle="#d6d9d4";ctx.lineWidth=3;ctx.setLineDash([18,16]);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle="#ff477e";ctx.fillRect(-45,-205,90,12);
+      ctx.fillStyle="#42a5ff";ctx.fillRect(90,-12,42,72);
+      ctx.fillStyle="#d6ff3f";ctx.fillRect(lane*230-22,110,44,78);
+      ctx.restore();
+      ctx.fillStyle="#fff";ctx.font="bold 22px Arial";ctx.fillText("LAVIE RACING · SOLO",24,38);
+      ctx.fillStyle="#d6ff3f";ctx.font="bold 34px Arial";ctx.fillText(Math.round(speed)+" KM/H",24,82);
+      ctx.fillStyle="#fff";ctx.font="18px Arial";ctx.fillText("LAP "+lap+" / 3",24,112);
+      ctx.font="14px Arial";ctx.fillText("W / ↑ ACCELERATE   A D / ← → STEER   S / ↓ BRAKE",24,h-28);
+      if(elapsed<1) requestAnimationFrame(paint); else requestAnimationFrame(paint);
+    };
+    requestAnimationFrame(paint);
+  }, true);
 })();
 </script>
 </body>
