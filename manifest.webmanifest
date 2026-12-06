@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "LAVIE RACING",
+  "short_name": "LAVIE RACING",
+  "description": "3D racing game with solo AI races and offline play.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#090b13",
+  "theme_color": "#090b13",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
