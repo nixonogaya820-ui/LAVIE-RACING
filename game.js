@@ -206,10 +206,9 @@ const carModelUrls={
  red:'https://cdn.mint.gg/owned-artifacts/a48562173ee793d79703636cb0ccc623ae9b75bd3299837797fbad45f7dc6946',
  blue:'https://cdn.mint.gg/owned-artifacts/ae7f89e79ee0f1ac526fe373eaf9c452a6e4840aebdeeca741fa8aac7dd50947',
  black:'https://cdn.mint.gg/owned-artifacts/976c83fc5cb1b2fa07eb22a3b938efe95ad8bdb77c5e1650950ce33d3a4da6d6',
- yellow:'https://cdn.mint.gg/owned-artifacts/cf5985381df444d6869d04e90690da4eef504e944f8b3c659254025101774674',
+ widebody:'https://cdn.mint.gg/owned-artifacts/0550bc19beea7e892e22f4d18bdfc7fc334998e40f9e31718b34ad017a1130f2',
  silver:'https://cdn.mint.gg/owned-artifacts/753edc31f9099d776bdec89ead6f6a4b697ec30608512a9e1482f6fb1cfcb6b9',
- gold:'https://cdn.mint.gg/owned-artifacts/aea794d9f72dc46ad1dbde93db24a3e51704af4e9482fdbe6dbda56c66b9b322',
- widebody:'https://cdn.mint.gg/owned-artifacts/0550bc19beea7e892e22f4d18bdfc7fc334998e40f9e31718b34ad017a1130f2'
+ muscle:'https://cdn.mint.gg/owned-artifacts/dd36fbf555e89d61484236d00643b3b5fb1b617a2944090ef9a8a751a2e70294'
 };
 const loadedCarModels={};
 async function loadCarModel(key,url){
@@ -233,7 +232,7 @@ function attachCarModel(group,key){
  if(!source)return false;
  group.clear();
  const model=source.clone(true);
- model.rotation.y=Math.PI;
+ model.rotation.y=0;
  group.add(model);
  group.userData.modelReady=true;
  return true;
@@ -246,19 +245,18 @@ function makeCar(color,accent=0xffffff,spec={}){
 const carCatalog=[
  {id:"apex",name:"APEX GT",type:"WIDEBODY SUPERCAR",color:0x9bff32,accent:0x182015,top:360,accel:34,handling:3.5,brake:48,assetKey:"widebody"},
  {id:"vortex",name:"VORTEX X",type:"RED SUPERCAR",color:0xff315f,accent:0xffffff,top:425,accel:39,handling:3.1,brake:50,assetKey:"red"},
- {id:"gt3",name:"STORM GT3",type:"SPORTS COUPE",color:0x42a5ff,accent:0xffffff,top:315,accel:31,handling:3.8,brake:52,assetKey:"blue"},
- {id:"formula",name:"GOLD GT",type:"GRAND TOURER",color:0xe9bd68,accent:0x202020,top:380,accel:36,handling:3.7,brake:54,assetKey:"gold"},
- {id:"volt",name:"VOLT E-R",type:"SILVER PERFORMANCE",color:0xbfcbd8,accent:0xffffff,top:340,accel:45,handling:3.6,brake:49,assetKey:"silver"},
- {id:"drift",name:"SLIDE RX",type:"BLACK STREET RACER",color:0x30343c,accent:0xff477e,top:295,accel:33,handling:4.5,brake:43,assetKey:"black"},
- {id:"rally",name:"SUNFIRE R",type:"YELLOW SPORT",color:0xffd52e,accent:0x13261c,top:310,accel:35,handling:4.1,brake:46,assetKey:"yellow"},
- {id:"proto",name:"LE MANS P1",type:"WHITE TRACK SPEC",color:0xe5e8ed,accent:0x303846,top:395,accel:37,handling:3.9,brake:55,assetKey:"player"}
+ {id:"gt3",name:"STORM GT3",type:"BLUE SPORTS COUPE",color:0x42a5ff,accent:0xffffff,top:315,accel:31,handling:3.8,brake:52,assetKey:"blue"},
+ {id:"tourer",name:"SILVER GT",type:"GRAND TOURER",color:0xbfcbd8,accent:0xffffff,top:350,accel:36,handling:3.7,brake:54,assetKey:"silver"},
+ {id:"muscle",name:"IRON V8",type:"MODERN MUSCLE",color:0x59616c,accent:0x202020,top:335,accel:38,handling:3.4,brake:52,assetKey:"muscle"},
+ {id:"street",name:"NIGHT RX",type:"BLACK STREET CAR",color:0x30343c,accent:0xff477e,top:295,accel:33,handling:4.5,brake:43,assetKey:"black"},
+ {id:"proto",name:"LE MANS P1",type:"TRACK SPEC",color:0xe5e8ed,accent:0x303846,top:395,accel:37,handling:3.9,brake:55,assetKey:"player"}
 ];
 let selectedCar=carCatalog[0];
 let player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);scene.add(player);
 const bots=[makeCar(0xff477e,0xffffff,{assetKey:'red'}),makeCar(0x42a5ff,0xffffff,{assetKey:'blue'}),makeCar(0xffa23b,0x252525,{assetKey:'black'})];bots.forEach(b=>scene.add(b));
 carAssetPromise.then(()=>{
  attachCarModel(player,selectedCar.assetKey||'player');
- bots.forEach((bot,i)=>attachCarModel(bot,['red','blue','gold'][i]));
+ bots.forEach((bot,i)=>attachCarModel(bot,['red','blue','muscle'][i]));
  placeCar(player,state.distance,state.lane);
  botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));
 }).catch(err=>console.error('Vehicle setup failed:',err));
