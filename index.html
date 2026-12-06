@@ -184,9 +184,21 @@
       ctx.strokeStyle="#d6ff3f";ctx.lineWidth=170;ctx.beginPath();ctx.ellipse(0,0,310,190,0,0,Math.PI*2);ctx.stroke();
       ctx.strokeStyle="#343b43";ctx.lineWidth=155;ctx.stroke();
       ctx.strokeStyle="#d6d9d4";ctx.lineWidth=3;ctx.setLineDash([18,16]);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle="#ff477e";ctx.fillRect(-45,-205,90,12);
-      ctx.fillStyle="#42a5ff";ctx.fillRect(90,-12,42,72);
-      ctx.fillStyle="#d6ff3f";ctx.fillRect(lane*230-22,110,44,78);
+      const drawCar=(x,y,color,tilt=0)=>{
+        ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
+        ctx.fillStyle="rgba(0,0,0,.45)";ctx.beginPath();ctx.ellipse(0,5,24,43,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#090c12";
+        for(const wy of [-25,19])for(const wx of [-18,18])ctx.fillRect(wx-4,wy-9,8,18);
+        ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-15,34);ctx.lineTo(-19,15);ctx.lineTo(-17,-24);ctx.lineTo(-11,-36);ctx.lineTo(11,-36);ctx.lineTo(17,-24);ctx.lineTo(19,15);ctx.lineTo(15,34);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#b9e5f5";ctx.beginPath();ctx.moveTo(-12,-12);ctx.lineTo(-9,-27);ctx.lineTo(9,-27);ctx.lineTo(12,-12);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#17202b";ctx.fillRect(-12,5,24,12);
+        ctx.fillStyle="#fff2bd";ctx.fillRect(-13,-34,7,4);ctx.fillRect(6,-34,7,4);
+        ctx.fillStyle="#ff354f";ctx.fillRect(-13,29,7,4);ctx.fillRect(6,29,7,4);
+        ctx.restore();
+      };
+      drawCar(-45,-105,"#ff477e",-.08);
+      drawCar(105,-5,"#42a5ff",.06);
+      drawCar(lane*230,145,"#d6ff3f",lane*.12);
       ctx.restore();
       ctx.fillStyle="#fff";ctx.font="bold 22px Arial";ctx.fillText("LAVIE RACING · SOLO",24,38);
       ctx.fillStyle="#d6ff3f";ctx.font="bold 34px Arial";ctx.fillText(Math.round(speed)+" KM/H",24,82);
