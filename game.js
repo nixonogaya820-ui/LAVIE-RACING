@@ -91,9 +91,9 @@ function update(dt){
   state.speed=THREE.MathUtils.clamp(state.speed,0,62);
   state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?5.5:3.2),-4.5,4.5);
   // Keep player near the racing line; steering changes angular travel speed.
-  state.distance+=(state.speed/3.6)*dt*(1+state.steer*.22);
+  state.distance+=(state.speed/3.6)*dt;
   const t=state.distance/trackLength*Math.PI*2;
-  const p=positionOnTrack(state.distance,Math.sin(state.heading)*3.5);
+  const p=positionOnTrack(state.distance,state.lane);
   player.position.set(p.x,0,p.z);player.rotation.y=-p.t-state.steer*.12;
   botState.forEach((b,i)=>{b.distance+=(b.speed*dt);if(b.distance>=trackLength*totalLaps)b.distance=trackLength*totalLaps;placeCar(bots[i],b.distance,b.offset);});
   const lapNow=Math.min(totalLaps,Math.floor(state.distance/trackLength)+1);
@@ -121,4 +121,4 @@ ui('sound-btn').onclick=()=>toast('Engine audio will be added in a later update.
 let lastFrame=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;state.gas=!!(keys.ArrowUp||keys.KeyW);state.brake=!!(keys.ArrowDown||keys.KeyS);state.steer=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0);state.hand=!!keys.Space;update(dt);renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.15));});
