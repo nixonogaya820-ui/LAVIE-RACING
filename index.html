@@ -22,7 +22,7 @@
   <script>
     if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   </script>
-  <script type="module" src="./game.js?v=20261206-hardcore1"></script>
+  <script type="module" src="./game.js?v=20261206-menu-fix1"></script>
 </head>
 <body>
   <main id="game-shell">
@@ -132,41 +132,6 @@
 })();
 </script>
 
-<script>
-/* Keep menu controls usable, but never replace the 3D race with a fake 2D screen. */
-(() => {
-  const $ = id => document.getElementById(id);
-  // Always expose the track/car selection screen on first load, including engine failures.
-  $("start-screen")?.classList.remove("hidden");
-  const levels = [
-    ["COASTLINE CIRCUIT","Coastal highway"],["DOWNTOWN RUSH","City streets"],["RED DUNE RUN","Desert route"],
-    ["PINE SHADOW","Forest road"],["ALPINE PASS","Mountain pass"],["NEON NIGHT","Night city"],
-    ["CANYON EDGE","Canyon road"],["JUNGLE SPRINT","Jungle route"],["FROSTLINE GP","Snow road"],
-    ["STORM HARBOR","Harbor route"],["VOLCANO RING","Volcanic road"],["LEGENDS GP","Championship"]
-  ];
-  const cars = ["APEX GT · SUPERCAR","VORTEX X · HYPERCAR","STORM GT3 · GT RACING","FORMULA X · FORMULA","VOLT E-R · ELECTRIC","SLIDE RX · DRIFT","DIRT HAWK · RALLY","LE MANS P1 · PROTOTYPE"];
-  let chosenLevel=0,chosenCar=0;
-  const show=id=>$(id)?.classList.remove("hidden"),hide=id=>$(id)?.classList.add("hidden");
-  const fill=(id,items,selected,onPick)=>{
-    const grid=$(id);if(!grid||grid.children.length)return;
-    items.forEach((item,i)=>{const btn=document.createElement("button");btn.type="button";btn.className=id==="level-grid"?"level-option":"car-option";
-      btn.innerHTML=id==="level-grid"?'<span class="level-number">LEVEL '+String(i+1).padStart(2,"0")+'</span><strong>'+item[0]+'</strong><small>'+item[1]+'</small><b class="level-difficulty">DIFFICULTY '+(i+1)+'/12</b>':'<strong>'+item+'</strong>';
-      btn.onclick=()=>{onPick(i);[...grid.children].forEach((x,j)=>x.classList.toggle("active",j===i));};grid.appendChild(btn);});
-    [...grid.children].forEach((x,i)=>x.classList.toggle("active",i===selected));
-  };
-  $("level-btn")?.addEventListener("click",()=>{fill("level-grid",levels,chosenLevel,i=>{chosenLevel=i;$("level-selected").textContent="LEVEL "+(i+1)+" · "+levels[i][0];});show("level-screen");});
-  $("garage-btn")?.addEventListener("click",()=>{fill("garage-grid",cars,chosenCar,i=>{chosenCar=i;$("garage-selected").textContent=cars[i];});show("garage-screen");});
-  $("close-levels")?.addEventListener("click",()=>hide("level-screen"));
-  $("close-garage")?.addEventListener("click",()=>hide("garage-screen"));
-  $("confirm-level")?.addEventListener("click",()=>{$("selected-level-label").textContent="LEVEL "+(chosenLevel+1)+" · "+levels[chosenLevel][0];hide("level-screen");});
-  $("confirm-car")?.addEventListener("click",()=>{$("selected-car-label").textContent="SELECTED: "+cars[chosenCar].split(" · ")[0];hide("garage-screen");});
-  $("start-btn")?.addEventListener("click",()=>{
-    if(window.__lavieGameReady)return;
-    const toast=$("toast");if(toast){toast.textContent="3D ENGINE DID NOT LOAD. Refresh the page while online.";toast.classList.add("show");}
-  },true);
-  window.addEventListener("error",e=>{ $("start-screen")?.classList.remove("hidden"); const toast=$("toast");if(toast){toast.textContent="3D ENGINE ERROR: "+(e.message||"Could not start");toast.classList.add("show");}});
-  window.addEventListener("unhandledrejection",e=>{ $("start-screen")?.classList.remove("hidden"); const toast=$("toast");if(toast){toast.textContent="3D ENGINE ERROR: "+String(e.reason||"Could not start");toast.classList.add("show");}});
-})();
-</script>
+
 </body>
 </html>
