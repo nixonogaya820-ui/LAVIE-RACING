@@ -34,18 +34,18 @@ function makeAsphaltTexture(){
 const asphaltTexture=makeAsphaltTexture();
 const trackGroup=new THREE.Group();scene.add(trackGroup);
 const trackLevels=[
-{id:1,name:"COASTLINE CIRCUIT",road:"Coastal highway",rx:43,rz:27,width:13,ground:0x537a55,roadColor:0x30343b,sky:0x8fb4c4,ai:26,grip:1,laps:3,desc:"Wide ocean-side highway"},
-{id:2,name:"DOWNTOWN RUSH",road:"City streets",rx:38,rz:24,width:12,ground:0x555b63,roadColor:0x252a32,sky:0x77869a,ai:30,grip:.96,laps:3,desc:"Tight urban racing"},
-{id:3,name:"RED DUNE RUN",road:"Desert route",rx:48,rz:22,width:11,ground:0xb88b52,roadColor:0x51443a,sky:0xe2b77d,ai:34,grip:.91,laps:3,desc:"Loose desert surface"},
-{id:4,name:"PINE SHADOW",road:"Forest road",rx:35,rz:31,width:10,ground:0x294b38,roadColor:0x303b35,sky:0x819b8d,ai:37,grip:.9,laps:3,desc:"Narrow forest bends"},
-{id:5,name:"ALPINE PASS",road:"Mountain pass",rx:52,rz:19,width:10,ground:0x737d83,roadColor:0x353b42,sky:0x9bb6c9,ai:40,grip:.88,laps:4,desc:"Long mountain curves"},
-{id:6,name:"NEON NIGHT",road:"Night city",rx:32,rz:28,width:12,ground:0x202a3c,roadColor:0x171c2a,sky:0x252d50,ai:44,grip:.94,laps:4,desc:"Neon-lit night circuit"},
-{id:7,name:"CANYON EDGE",road:"Canyon road",rx:46,rz:25,width:9,ground:0x9a6247,roadColor:0x3e3432,sky:0xc58b68,ai:48,grip:.86,laps:4,desc:"Narrow canyon racing"},
-{id:8,name:"JUNGLE SPRINT",road:"Jungle route",rx:34,rz:34,width:9,ground:0x315c35,roadColor:0x293b32,sky:0x71978a,ai:52,grip:.84,laps:4,desc:"Technical jungle course"},
-{id:9,name:"FROSTLINE GP",road:"Snow road",rx:50,rz:23,width:11,ground:0xc5d0d7,roadColor:0x59616c,sky:0xb7d0e0,ai:56,grip:.8,laps:4,desc:"Slippery frozen track"},
-{id:10,name:"STORM HARBOR",road:"Harbor route",rx:42,rz:30,width:9,ground:0x46565b,roadColor:0x252d35,sky:0x657b89,ai:61,grip:.78,laps:5,desc:"Wet narrow harbor roads"},
-{id:11,name:"VOLCANO RING",road:"Volcanic road",rx:54,rz:20,width:9,ground:0x4b3935,roadColor:0x292729,sky:0x9c6554,ai:67,grip:.76,laps:5,desc:"Demanding high-speed bends"},
-{id:12,name:"LEGENDS GP",road:"Championship circuit",rx:45,rz:33,width:8,ground:0x3d5147,roadColor:0x20262d,sky:0x7d91a4,ai:74,grip:.73,laps:5,desc:"The ultimate racing challenge"}
+{id:1,name:"COASTLINE CIRCUIT",road:"Coastal highway",rx:43,rz:27,width:17,ground:0x537a55,roadColor:0x30343b,sky:0x8fb4c4,ai:26,grip:1,laps:3,desc:"Wide ocean-side highway"},
+{id:2,name:"DOWNTOWN RUSH",road:"City streets",rx:38,rz:24,width:17,ground:0x555b63,roadColor:0x252a32,sky:0x77869a,ai:30,grip:.96,laps:3,desc:"Tight urban racing"},
+{id:3,name:"RED DUNE RUN",road:"Desert route",rx:48,rz:22,width:14,ground:0xb88b52,roadColor:0x51443a,sky:0xe2b77d,ai:34,grip:.91,laps:3,desc:"Loose desert surface"},
+{id:4,name:"PINE SHADOW",road:"Forest road",rx:35,rz:31,width:12,ground:0x294b38,roadColor:0x303b35,sky:0x819b8d,ai:37,grip:.9,laps:3,desc:"Narrow forest bends"},
+{id:5,name:"ALPINE PASS",road:"Mountain pass",rx:52,rz:19,width:12,ground:0x737d83,roadColor:0x353b42,sky:0x9bb6c9,ai:40,grip:.88,laps:4,desc:"Long mountain curves"},
+{id:6,name:"NEON NIGHT",road:"Night city",rx:32,rz:28,width:17,ground:0x202a3c,roadColor:0x171c2a,sky:0x252d50,ai:44,grip:.94,laps:4,desc:"Neon-lit night circuit"},
+{id:7,name:"CANYON EDGE",road:"Canyon road",rx:46,rz:25,width:11,ground:0x9a6247,roadColor:0x3e3432,sky:0xc58b68,ai:48,grip:.86,laps:4,desc:"Narrow canyon racing"},
+{id:8,name:"JUNGLE SPRINT",road:"Jungle route",rx:34,rz:34,width:11,ground:0x315c35,roadColor:0x293b32,sky:0x71978a,ai:52,grip:.84,laps:4,desc:"Technical jungle course"},
+{id:9,name:"FROSTLINE GP",road:"Snow road",rx:50,rz:23,width:14,ground:0xc5d0d7,roadColor:0x59616c,sky:0xb7d0e0,ai:56,grip:.8,laps:4,desc:"Slippery frozen track"},
+{id:10,name:"STORM HARBOR",road:"Harbor route",rx:42,rz:30,width:11,ground:0x46565b,roadColor:0x252d35,sky:0x657b89,ai:61,grip:.78,laps:5,desc:"Wet narrow harbor roads"},
+{id:11,name:"VOLCANO RING",road:"Volcanic road",rx:54,rz:20,width:11,ground:0x4b3935,roadColor:0x292729,sky:0x9c6554,ai:67,grip:.76,laps:5,desc:"Demanding high-speed bends"},
+{id:12,name:"LEGENDS GP",road:"Championship circuit",rx:45,rz:33,width:10,ground:0x3d5147,roadColor:0x20262d,sky:0x7d91a4,ai:74,grip:.73,laps:5,desc:"The ultimate racing challenge"}
 ];
 let currentLevel=trackLevels[0],roadWidth=13,trackLength=1,trackCurve=null;
 function unlockedLevel(){const saved=Number(localStorage.getItem('lavieUnlockedLevel')||1);return Number.isFinite(saved)?Math.max(1,Math.min(12,Math.floor(saved))):1;}
@@ -60,9 +60,24 @@ function buildTrack(level){
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(650,650),mat(level.ground));ground.rotation.x=-Math.PI/2;ground.position.y=-.2;trackGroup.add(ground);
  // A proper winding circuit, with straights, tight corners and sweeping bends.
  const templates=[
-  [[-52,-18],[-43,-39],[-18,-43],[8,-37],[38,-33],[55,-15],[48,8],[32,29],[5,39],[-23,34],[-48,19],[-57,0]],
-  [[-48,-25],[-22,-40],[5,-35],[23,-20],[48,-23],[56,1],[36,17],[17,38],[-12,35],[-32,20],[-54,14],[-59,-5]],
-  [[-55,-8],[-38,-32],[-8,-39],[16,-28],[43,-38],[57,-14],[39,5],[47,28],[17,40],[-10,30],[-36,39],[-55,17]]
+  // Coastal expressway: long fast straights with broad sweeping bends.
+  [[-70,-22],[-52,-34],[-28,-36],[4,-35],[38,-32],[66,-20],[72,2],[54,22],[28,30],[-8,31],[-42,26],[-68,8]],
+  // Downtown street circuit: tighter right-angle style city blocks.
+  [[-62,-30],[-25,-30],[8,-30],[40,-30],[52,-12],[52,18],[24,28],[-8,28],[-42,28],[-58,10],[-58,-10],[-35,-18]],
+  // Desert canyon: flowing bends between rock walls.
+  [[-66,-8],[-52,-31],[-26,-38],[0,-24],[28,-36],[60,-22],[68,4],[42,18],[50,38],[18,42],[-14,28],[-54,24]],
+  // Forest switchbacks: tighter alternating corners.
+  [[-52,-32],[-25,-40],[0,-24],[26,-38],[48,-18],[34,2],[56,24],[24,38],[-4,22],[-30,40],[-55,18],[-60,-8]],
+  // Alpine pass: long mountain sweep and a sequence of climbing bends.
+  [[-70,-20],[-45,-38],[-15,-40],[16,-32],[44,-18],[62,4],[42,22],[12,18],[-10,2],[-36,8],[-60,28],[-72,8]],
+  // Night city: broad boulevard with a technical central section.
+  [[-60,-26],[-25,-26],[12,-26],[48,-26],[60,-4],[42,14],[12,14],[-18,14],[-48,14],[-60,0],[-38,-8],[-10,-8]],
+  // Snow circuit: sweeping fast corners with one narrow technical section.
+  [[-70,-12],[-45,-34],[-12,-38],[22,-30],[54,-18],[66,8],[42,30],[10,34],[-20,22],[-48,32],[-68,12],[-58,-8]],
+  // Harbor route: wide S-bends and a long waterfront straight.
+  [[-66,-28],[-36,-34],[-4,-26],[24,-12],[54,-18],[68,4],[42,26],[10,32],[-22,24],[-54,18],[-68,-2],[-42,-12]],
+  // Championship GP: flowing race circuit with multiple overtaking zones.
+  [[-64,-22],[-42,-40],[-8,-38],[24,-30],[52,-16],[62,8],[38,30],[4,36],[-30,28],[-58,12],[-64,-8],[-32,-16]]
  ];
  const template=templates[(level.id-1)%templates.length];
  const sx=level.id===5||level.id===11?1.12:level.id===8?.9:1;
