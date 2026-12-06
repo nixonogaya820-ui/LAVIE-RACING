@@ -37,6 +37,7 @@ const trackLevels=[
 {id:12,name:"LEGENDS GP",road:"Championship circuit",rx:45,rz:33,width:8,ground:0x3d5147,roadColor:0x20262d,sky:0x7d91a4,ai:74,grip:.73,laps:5,desc:"The ultimate racing challenge"}
 ];
 let currentLevel=trackLevels[0],roadWidth=13,trackLength=1,trackCurve=null;
+function unlockedLevel(){const saved=Number(localStorage.getItem('lavieUnlockedLevel')||1);return Number.isFinite(saved)?Math.max(1,Math.min(12,Math.floor(saved))):1;}
 function buildTrack(level){
  currentLevel=level;roadWidth=level.width;
  while(trackGroup.children.length){
