@@ -63,5 +63,52 @@
     </div>
     <footer class="footer-mark">LAVIE RACING <span>•</span> BUILT FOR THE LOVE OF SPEED</footer>
   </main>
-</body>
+<script>
+(() => {
+  const installBtn = document.getElementById("install-btn");
+  const network = document.getElementById("network-status");
+  const note = document.getElementById("offline-note");
+  let installPrompt = null;
+  const paintNetwork = () => {
+    const online = navigator.onLine;
+    network.textContent = online ? "ONLINE" : "OFFLINE";
+    network.classList.toggle("offline", !online);
+    if (!online) note.textContent = "OFFLINE MODE · SOLO RACING";
+  };
+  addEventListener("online", paintNetwork);
+  addEventListener("offline", paintNetwork);
+  paintNetwork();
+
+  addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+    installBtn.textContent = "INSTALL APP";
+    installBtn.hidden = false;
+  });
+  addEventListener("appinstalled", () => {
+    installPrompt = null;
+    installBtn.textContent = "APP INSTALLED";
+    installBtn.disabled = true;
+  });
+  installBtn.addEventListener("click", async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") installBtn.textContent = "INSTALLING…";
+      installPrompt = null;
+    } else {
+      note.textContent = "USE BROWSER MENU → INSTALL APP OR ADD TO HOME SCREEN";
+    }
+  });
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.ready.then(async () => {
+      const engine = await caches.match("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js");
+      note.textContent = engine ? "OFFLINE PACK READY · SOLO MODE WORKS WITHOUT DATA" : "KEEP INTERNET ON FOR THE FIRST LOAD TO CACHE THE 3D ENGINE";
+    }).catch(() => {
+      note.textContent = "CONNECT ONCE TO PREPARE OFFLINE PLAY";
+    });
+  }
+})();
+</script>\n</body>
 </html>
