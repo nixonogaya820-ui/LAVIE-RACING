@@ -120,5 +120,42 @@
   }
 })();
 </script>
+
+<script>
+/* Menu safety net: keep the garage and level picker usable even if 3D/WebGL fails. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const levels = [
+    ["COASTLINE CIRCUIT","Coastal highway"],["DOWNTOWN RUSH","City streets"],["RED DUNE RUN","Desert route"],
+    ["PINE SHADOW","Forest road"],["ALPINE PASS","Mountain pass"],["NEON NIGHT","Night city"],
+    ["CANYON EDGE","Canyon road"],["JUNGLE SPRINT","Jungle route"],["FROSTLINE GP","Snow road"],
+    ["STORM HARBOR","Harbor route"],["VOLCANO RING","Volcanic road"],["LEGENDS GP","Championship"]
+  ];
+  const cars = ["APEX GT · SUPERCAR","VORTEX X · HYPERCAR","STORM GT3 · GT RACING","FORMULA X · FORMULA",
+    "VOLT E-R · ELECTRIC","SLIDE RX · DRIFT","DIRT HAWK · RALLY","LE MANS P1 · PROTOTYPE"];
+  let chosenLevel = 0, chosenCar = 0;
+  const show = id => $(id)?.classList.remove("hidden");
+  const hide = id => $(id)?.classList.add("hidden");
+  const fill = (gridId, items, selected, onPick) => {
+    const grid = $(gridId); if (!grid || grid.children.length) return;
+    items.forEach((item,i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = gridId === "level-grid" ? "level-option" : "car-option";
+      b.innerHTML = gridId === "level-grid"
+        ? '<span class="level-number">LEVEL '+String(i+1).padStart(2,"0")+'</span><strong>'+item[0]+'</strong><small>'+item[1]+'</small><b class="level-difficulty">DIFFICULTY '+(i+1)+'/12</b>'
+        : '<strong>'+item+'</strong>';
+      b.addEventListener("click", () => { onPick(i); [...grid.children].forEach((x,j)=>x.classList.toggle("active",j===i)); });
+      grid.appendChild(b);
+    });
+    [...grid.children].forEach((x,i)=>x.classList.toggle("active",i===selected));
+  };
+  $("level-btn")?.addEventListener("click", () => { fill("level-grid",levels,chosenLevel,i=>{chosenLevel=i;$("level-selected").textContent="LEVEL "+(i+1)+" · "+levels[i][0];}); show("level-screen"); });
+  $("garage-btn")?.addEventListener("click", () => { fill("garage-grid",cars,chosenCar,i=>{chosenCar=i;$("garage-selected").textContent=cars[i];}); show("garage-screen"); });
+  $("close-levels")?.addEventListener("click",()=>hide("level-screen"));
+  $("close-garage")?.addEventListener("click",()=>hide("garage-screen"));
+  $("confirm-level")?.addEventListener("click",()=>{ $("selected-level-label").textContent="LEVEL "+(chosenLevel+1)+" · "+levels[chosenLevel][0]; hide("level-screen"); });
+  $("confirm-car")?.addEventListener("click",()=>{ $("selected-car-label").textContent="SELECTED: "+cars[chosenCar].split(" · ")[0]; hide("garage-screen"); });
+})();
+</script>
 </body>
 </html>
