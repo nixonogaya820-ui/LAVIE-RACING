@@ -180,6 +180,48 @@ function buildTrack(level){
    portal.position.set(p.x,0,p.z);portal.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(portal);
   });
  }
+ // Modern urban infrastructure: raised sidewalks, kerbs, pedestrian crossings and road signs.
+ if([1,2,6,10,12].includes(level.id)){
+  const sidewalkMat=mat(level.id===6?0x34394e:0x9299a2,.88,.04);
+  const sidewalkEdgeMat=mat(0xd6d9dc,.8,.05);
+  ribbon(-half-4.05,2.8,.095,sidewalkMat);
+  ribbon(half+4.05,2.8,.095,sidewalkMat);
+  ribbon(-half-2.62,.18,.16,sidewalkEdgeMat);
+  ribbon(half+2.62,.18,.16,sidewalkEdgeMat);
+  // Kerb ramps and zebra crossings on the downtown street circuit.
+  if(level.id===2||level.id===6){
+   const crosswalkMat=mat(0xf4f5f3,.72);
+   for(const u of [.13,.39,.66,.88]){
+    const p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+    for(let stripe=0;stripe<9;stripe++){
+     const across=-half+1.1+stripe*((roadWidth-2.2)/8);
+     const mark=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,1.75),crosswalkMat);
+     mark.position.set(p.x+n.x*across,.18,p.z+n.z*across);
+     mark.rotation.y=Math.atan2(t.x,t.z);
+     trackGroup.add(mark);
+    }
+   }
+  }
+  // Direction boards and speed-limit signs positioned beyond the safety shoulder.
+  const signPostMat=mat(0x66717c,.55,.45);
+  for(const u of [.08,.31,.57,.79]){
+   const p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+   const side=u<.5?1:-1;
+   const signGroup=new THREE.Group();
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,2.8,7),signPostMat);post.position.y=1.4;signGroup.add(post);
+   const board=new THREE.Mesh(new THREE.BoxGeometry(2.15,1.05,.14),mat(level.id===6?0x252b4c:0x123b50,.48,.18));board.position.y=2.55;signGroup.add(board);
+   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#123b50';ctx.fillRect(0,0,512,256);
+   ctx.strokeStyle='#f5f7f9';ctx.lineWidth=12;ctx.strokeRect(8,8,496,240);
+   ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.font='bold 76px Arial';
+   ctx.fillText(level.id===2||level.id===6?'CITY': 'MOTORWAY',256,104);
+   ctx.font='bold 58px Arial';ctx.fillStyle='#d6ff3f';ctx.fillText(u<.5?'EXIT  →':'←  RACE',256,190);
+   const face=new THREE.Mesh(new THREE.PlaneGeometry(2.05,1.0),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));
+   face.position.set(0,2.55,.085);signGroup.add(face);
+   signGroup.position.set(p.x+n.x*(half+8.2)*side,0,p.z+n.z*(half+8.2)*side);
+   signGroup.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(signGroup);
+  }
+ }
  // Modern LED streetlights on city and harbour routes.
  if(level.id===2||level.id===6||level.id===10){
   const poleMat=mat(0x303b4b,.55,.55),lampMat=new THREE.MeshBasicMaterial({color:level.id===6?0x8d9bff:0xfff2ce});
