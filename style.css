@@ -67,3 +67,9 @@
 .steer-controls.tilt-mode{opacity:.35;pointer-events:none;filter:saturate(.35)}
 #steering-sensitivity{width:100%;accent-color:#d6ff3f;margin-top:10px}
 #steering-sensitivity-value{float:right;color:#d6ff3f}
+
+/* Touchscreen controls can also be shown on touchscreen laptops */
+body.touch-controls-enabled .mobile-controls{display:flex}
+.touch-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.touch-toggle-row span{display:grid;gap:6px}
+.touch-toggle-row input{width:22px;height:22px;accent-color:#d6ff3f;flex:0 0 auto}
