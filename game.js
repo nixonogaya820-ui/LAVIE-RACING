@@ -79,7 +79,7 @@ function buildTrack(level){
   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
  const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
- const roadMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltTexture,roughness:.98,metalness:0,side:THREE.DoubleSide});
+ const roadMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltTexture,bumpMap:asphaltTexture,bumpScale:.055,roughness:.96,metalness:0,side:THREE.DoubleSide});
  const road=new THREE.Mesh(roadGeo,roadMaterial);road.rotation.x=0;road.receiveShadow=true;trackGroup.add(road);
  const lineMat=mat(0xf0eee2,.7),edgeMat=mat(0xfff6d5,.7);
  function ribbon(offset,width,y,material){
@@ -118,6 +118,39 @@ function buildTrack(level){
   for(const side of [-1,1]){const x=p.x+n.x*(half+1.25)*side,z=p.z+n.z*(half+1.25)*side;
    const rail=new THREE.Mesh(new THREE.BoxGeometry(.34,.62,2.4),barrierMat);rail.position.set(x,.65,z);rail.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(rail);
   }
+ }
+ // Wider modern highway shoulders with a darker asphalt safety strip.
+ const shoulderMat=mat(0x20262d,.94),shoulderEdge=mat(0xe7e9e7,.75);
+ ribbon(-half-1.15,2.1,.025,shoulderMat);ribbon(half+1.15,2.1,.025,shoulderMat);
+ ribbon(-half-2.18,.10,.045,shoulderEdge);ribbon(half+2.18,.10,.045,shoulderEdge);
+ // Reflective road studs along the shoulder improve night-time route readability.
+ const studMat=new THREE.MeshStandardMaterial({color:0xe8f3ff,emissive:0x536a83,emissiveIntensity:.45,roughness:.25,metalness:.25});
+ for(let i=0;i<segments;i+=5){const u=(i+.5)/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+  for(const side of [-1,1]){const stud=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,.22),studMat);stud.position.set(p.x+n.x*(half+1.85)*side,.075,p.z+n.z*(half+1.85)*side);stud.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(stud);}
+ }
+ // Modern over-road gantries on urban and coastal highways.
+ if([1,2,6,10,12].includes(level.id)){
+  const gantryMat=mat(0x343d49,.42,.65),signMat=mat(0x10283b,.45,.2);
+  for(const u of [.19,.53,.82]){
+   const p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize(),gate=new THREE.Group();
+   for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.32,7.2,.32),gantryMat);leg.position.set(n.x*(half+2.8)*side,3.6,n.z*(half+2.8)*side);gate.add(leg);}
+   const beam=new THREE.Mesh(new THREE.BoxGeometry(roadWidth+6,.34,.34),gantryMat);beam.position.y=7.05;gate.add(beam);
+   const sign=new THREE.Mesh(new THREE.BoxGeometry(roadWidth*.42,1.05,.16),signMat);sign.position.set(-roadWidth*.23,6.25,0);gate.add(sign);
+   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const c=canvas.getContext('2d');c.fillStyle='#0d3047';c.fillRect(0,0,512,128);c.fillStyle='#f5f8fc';c.font='bold 43px Arial';c.fillText(level.id===2||level.id===6?'CITY RACEWAY':'LAVIE MOTORWAY',20,55);c.font='bold 26px Arial';c.fillStyle='#d6ff3f';c.fillText('TRACK '+String(level.id).padStart(2,'0')+'  →',22,98);
+   const tex=new THREE.CanvasTexture(canvas);const face=new THREE.Mesh(new THREE.PlaneGeometry(roadWidth*.42,1.05),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));face.position.set(-roadWidth*.23,6.25,.095);gate.add(face);
+   gate.position.set(p.x,0,p.z);gate.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(gate);
+  }
+ }
+ // Tunnel portals and repeating roof lights for mountain, snow and night routes.
+ if([5,6,9,10].includes(level.id)){
+  const portalMat=mat(0x4b5664,.72,.25),innerMat=mat(0x171d27,.92);
+  [.28,.72].forEach((u,portalIndex)=>{const p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize(),portal=new THREE.Group();
+   for(const side of [-1,1]){const wall=new THREE.Mesh(new THREE.BoxGeometry(.8,7.8,.9),portalMat);wall.position.set(n.x*(half+.15)*side,3.9,n.z*(half+.15)*side);portal.add(wall);}
+   const roof=new THREE.Mesh(new THREE.BoxGeometry(roadWidth+1.1,.85,1.15),portalMat);roof.position.y=7.45;portal.add(roof);
+   const dark=new THREE.Mesh(new THREE.BoxGeometry(roadWidth-.1,6.9,.16),innerMat);dark.position.set(0,3.45,-.35);portal.add(dark);
+   for(let k=0;k<5;k++){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.22,.08,.35),new THREE.MeshBasicMaterial({color:level.id===6?0x5fdfff:0xffedc4}));lamp.position.set(-roadWidth*.35+k*roadWidth*.175,6.95,.15);portal.add(lamp);}
+   portal.position.set(p.x,0,p.z);portal.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(portal);
+  });
  }
  // Modern LED streetlights on city and harbour routes.
  if(level.id===2||level.id===6||level.id===10){
@@ -172,7 +205,11 @@ const carModelUrls={
  player:'https://cdn.mint.gg/owned-artifacts/acc954efb46bff72fba0f3f1135e5a658b6bce6c5882ff1c2259c78f5ab1bfe4',
  red:'https://cdn.mint.gg/owned-artifacts/a48562173ee793d79703636cb0ccc623ae9b75bd3299837797fbad45f7dc6946',
  blue:'https://cdn.mint.gg/owned-artifacts/ae7f89e79ee0f1ac526fe373eaf9c452a6e4840aebdeeca741fa8aac7dd50947',
- black:'https://cdn.mint.gg/owned-artifacts/976c83fc5cb1b2fa07eb22a3b938efe95ad8bdb77c5e1650950ce33d3a4da6d6'
+ black:'https://cdn.mint.gg/owned-artifacts/976c83fc5cb1b2fa07eb22a3b938efe95ad8bdb77c5e1650950ce33d3a4da6d6',
+ yellow:'https://cdn.mint.gg/owned-artifacts/cf5985381df444d6869d04e90690da4eef504e944f8b3c659254025101774674',
+ silver:'https://cdn.mint.gg/owned-artifacts/753edc31f9099d776bdec89ead6f6a4b697ec30608512a9e1482f6fb1cfcb6b9',
+ gold:'https://cdn.mint.gg/owned-artifacts/aea794d9f72dc46ad1dbde93db24a3e51704af4e9482fdbe6dbda56c66b9b322',
+ widebody:'https://cdn.mint.gg/owned-artifacts/0550bc19beea7e892e22f4d18bdfc7fc334998e40f9e31718b34ad017a1130f2'
 };
 const loadedCarModels={};
 async function loadCarModel(key,url){
@@ -207,21 +244,21 @@ function makeCar(color,accent=0xffffff,spec={}){
  return group;
 }
 const carCatalog=[
- {id:"apex",name:"APEX GT",type:"SUPERCAR",color:0xd6ff3f,accent:0x182015,top:360,accel:34,handling:3.3,brake:48,assetKey:"player"},
- {id:"vortex",name:"VORTEX X",type:"HYPERCAR",color:0xff315f,accent:0xffffff,top:425,accel:39,handling:2.9,brake:50,assetKey:"red"},
- {id:"gt3",name:"STORM GT3",type:"GT RACING",color:0x42a5ff,accent:0xffffff,top:315,accel:31,handling:3.8,brake:52,assetKey:"blue"},
- {id:"formula",name:"FORMULA X",type:"FORMULA",color:0xffa23b,accent:0x202020,top:380,accel:42,handling:4.2,brake:58,assetKey:"black"},
- {id:"volt",name:"VOLT E-R",type:"ELECTRIC",color:0x9c7bff,accent:0xffffff,top:340,accel:45,handling:3.6,brake:49,assetKey:"blue"},
- {id:"drift",name:"SLIDE RX",type:"DRIFT",color:0xffffff,accent:0xff477e,top:295,accel:33,handling:4.5,brake:43,assetKey:"red"},
- {id:"rally",name:"DIRT HAWK",type:"RALLY",color:0x43c78b,accent:0x13261c,top:270,accel:30,handling:4.1,brake:46,assetKey:"black"},
- {id:"proto",name:"LE MANS P1",type:"PROTOTYPE",color:0xe5e8ed,accent:0x303846,top:395,accel:37,handling:3.7,brake:55,assetKey:"player"}
+ {id:"apex",name:"APEX GT",type:"WIDEBODY SUPERCAR",color:0x9bff32,accent:0x182015,top:360,accel:34,handling:3.5,brake:48,assetKey:"widebody"},
+ {id:"vortex",name:"VORTEX X",type:"RED SUPERCAR",color:0xff315f,accent:0xffffff,top:425,accel:39,handling:3.1,brake:50,assetKey:"red"},
+ {id:"gt3",name:"STORM GT3",type:"SPORTS COUPE",color:0x42a5ff,accent:0xffffff,top:315,accel:31,handling:3.8,brake:52,assetKey:"blue"},
+ {id:"formula",name:"GOLD GT",type:"GRAND TOURER",color:0xe9bd68,accent:0x202020,top:380,accel:36,handling:3.7,brake:54,assetKey:"gold"},
+ {id:"volt",name:"VOLT E-R",type:"SILVER PERFORMANCE",color:0xbfcbd8,accent:0xffffff,top:340,accel:45,handling:3.6,brake:49,assetKey:"silver"},
+ {id:"drift",name:"SLIDE RX",type:"BLACK STREET RACER",color:0x30343c,accent:0xff477e,top:295,accel:33,handling:4.5,brake:43,assetKey:"black"},
+ {id:"rally",name:"SUNFIRE R",type:"YELLOW SPORT",color:0xffd52e,accent:0x13261c,top:310,accel:35,handling:4.1,brake:46,assetKey:"yellow"},
+ {id:"proto",name:"LE MANS P1",type:"WHITE TRACK SPEC",color:0xe5e8ed,accent:0x303846,top:395,accel:37,handling:3.9,brake:55,assetKey:"player"}
 ];
 let selectedCar=carCatalog[0];
 let player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);scene.add(player);
 const bots=[makeCar(0xff477e,0xffffff,{assetKey:'red'}),makeCar(0x42a5ff,0xffffff,{assetKey:'blue'}),makeCar(0xffa23b,0x252525,{assetKey:'black'})];bots.forEach(b=>scene.add(b));
 carAssetPromise.then(()=>{
  attachCarModel(player,selectedCar.assetKey||'player');
- bots.forEach((bot,i)=>attachCarModel(bot,['red','blue','black'][i]));
+ bots.forEach((bot,i)=>attachCarModel(bot,['red','blue','gold'][i]));
  placeCar(player,state.distance,state.lane);
  botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));
 }).catch(err=>console.error('Vehicle setup failed:',err));
