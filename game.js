@@ -130,6 +130,17 @@ function buildTrack(level){
    }
   }
  }
+ // Modern challenge props: reflective crash drums and low road blocks.
+ const obstacleMat=mat(0xff6a18,.5,.1),obstacleStripe=mat(0xf5f5f2,.42);
+ const obstacleCount=level.id<5?10:16;
+ for(let i=0;i<obstacleCount;i++){
+  const u=(.075+i/obstacleCount*.84)%1,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+  const side=(i%2===0?-1:1),offset=side*(1.4+(i%3)*.85);
+  const drum=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.48,.58,1.05,10),obstacleMat);body.position.y=.55;drum.add(body);
+  for(let band=0;band<2;band++){const stripe=new THREE.Mesh(new THREE.CylinderGeometry(.5-band*.04,.56-band*.04,.13,10),obstacleStripe);stripe.position.y=.38+band*.38;drum.add(stripe);}
+  drum.position.set(p.x+n.x*offset,.04,p.z+n.z*offset);drum.rotation.y=Math.atan2(t.x,t.z);drum.userData.trackDistance=u*trackLength;drum.userData.trackOffset=offset;drum.userData.isChallengeObstacle=true;trackGroup.add(drum);
+ }
  // Distant hills give the road a visible horizon without heavy geometry.
  const hillMat=mat(level.id===9?0xd5e0e8:level.id===3||level.id===7||level.id===11?0x8b654b:0x49634f);
  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=105+(i%4)*12,h=15+(i%5)*7;const hill=new THREE.Mesh(new THREE.ConeGeometry(12+(i%3)*5,h,7),hillMat);hill.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);trackGroup.add(hill);}
@@ -197,7 +208,47 @@ carAssetPromise.then(()=>{
 }).catch(err=>console.error('Vehicle setup failed:',err));
 
 let totalLaps=currentLevel.laps;
-const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false};
+const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false,damage:0,challengeScore:0,checkpoint:0,impactCooldown:0};
+let challengeMode='grandprix';
+const impactEffects=[];
+function updateDamageHud(){
+ const health=Math.max(0,100-state.damage),fill=ui('damage-fill'),value=ui('damage-value');
+ if(fill){fill.style.width=health+'%';fill.style.background=health<30?'#ff477e':health<60?'#ffb347':'#d6ff3f';}
+ if(value){value.textContent=Math.round(health)+'%';value.style.color=health<30?'#ff477e':health<60?'#ffb347':'#d6ff3f';}
+}
+function impact(amount,label){
+ if(state.impactCooldown>0)return;
+ state.damage=Math.min(100,state.damage+amount);state.impactCooldown=.65;
+ state.speed*=.58;updateDamageHud();
+ toast(label+' · VEHICLE DAMAGE '+Math.round(state.damage)+'%');
+ const puff=new THREE.Group(),origin=player.position.clone();
+ for(let i=0;i<9;i++){const particle=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.16,6,5),new THREE.MeshBasicMaterial({color:i%3===0?0xff9b36:0x454b54,transparent:true,opacity:.8}));particle.position.set((Math.random()-.5)*1.4,.5+Math.random()*.9,(Math.random()-.5)*1.4);puff.add(particle);}
+ puff.position.copy(origin);scene.add(puff);impactEffects.push({object:puff,life:1.1});
+ if(state.damage>=100){state.speed=0;state.running=false;toast('CAR WRECKED · RESTART TO REPAIR');}
+}
+function checkCollisions(dt){
+ state.impactCooldown=Math.max(0,state.impactCooldown-dt);
+ if(Math.abs(state.lane)>roadWidth/2-1.35)impact(8,'WALL COLLISION');
+ bots.forEach((bot,i)=>{
+  const rival=botState[i];let gap=Math.abs(rival.distance-state.distance);gap=Math.min(gap,Math.abs(trackLength-gap));
+  if(gap<3.2&&Math.abs(rival.offset-state.lane)<2.1)impact(13,'RIVAL COLLISION');
+ });
+ if(challengeMode==='obstacles'||challengeMode==='survival'){
+  trackGroup.children.forEach(o=>{
+   if(!o.userData.isChallengeObstacle||o.userData.hit) return;
+   let gap=Math.abs(o.userData.trackDistance-state.distance%trackLength);gap=Math.min(gap,trackLength-gap);
+   if(gap<2.25&&Math.abs(o.userData.trackOffset-state.lane)<1.5){o.userData.hit=true;o.visible=false;impact(11,'OBSTACLE HIT');}
+  });
+ }
+ if(challengeMode==='traffic'){
+  bots.forEach((bot,i)=>{const rival=botState[i];let gap=Math.abs(rival.distance-state.distance);gap=Math.min(gap,Math.abs(trackLength-gap));if(gap<4.2&&Math.abs(rival.offset-state.lane)<2.6)impact(9,'TRAFFIC CRASH');});
+ }
+ if(challengeMode==='timeattack'){
+  const passed=Math.floor(state.distance/Math.max(1,trackLength/8));
+  if(passed>state.checkpoint){state.checkpoint=passed;state.challengeScore++;toast('CHECKPOINT '+state.challengeScore+'/8');}
+ }
+ impactEffects.forEach((fx,i)=>{fx.life-=dt;fx.object.position.y+=dt*.65;fx.object.scale.multiplyScalar(1+dt*.45);fx.object.children.forEach(p=>{p.material.opacity=Math.max(0,fx.life);});if(fx.life<=0){scene.remove(fx.object);impactEffects.splice(i,1);}});
+}
 const botState=bots.map((_,i)=>({distance:10+i*5,speed:currentLevel.ai+i*2.2,offset:(i-1)*2.5}));
 const ui=id=>document.getElementById(id);
 function positionOnTrack(distance,offset=0){
@@ -209,7 +260,7 @@ function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset
 function toast(s){const el=ui('toast');el.textContent=s;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1700);}
 function start(){if(state.finished)reset();totalLaps=currentLevel.laps;state.running=true;state.paused=false;ui('start-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('status').textContent='RACE IN PROGRESS';state.last=performance.now();}
 function pause(){if(!state.running||state.finished)return;state.paused=!state.paused;ui('pause-screen').classList.toggle('hidden',!state.paused);ui('status').textContent=state.paused?'PAUSED':'RACE IN PROGRESS';state.last=performance.now();}
-function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.lap=1;state.time=0;botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=currentLevel.ai+i*2.2;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / '+totalLaps+'</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
+function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.lap=1;state.time=0;state.damage=0;state.challengeScore=0;state.checkpoint=0;state.impactCooldown=0;updateDamageHud();trackGroup.children.forEach(o=>{if(o.userData.isChallengeObstacle){o.userData.hit=false;o.visible=true;}});botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=currentLevel.ai+i*2.2;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / '+totalLaps+'</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
 function finish(){state.finished=true;state.running=false;updateResults();if(currentLevel.id>=unlockedLevel()&&currentLevel.id<12)localStorage.setItem('lavieUnlockedLevel',String(currentLevel.id+1));ui('finish-screen').classList.remove('hidden');const rank=rankOfPlayer();ui('finish-title').textContent=rank===1?'YOU WIN!':'RACE COMPLETE';ui('finish-copy').textContent='Finished in '+formatTime(state.time)+' · Position '+rank+' of 4'+(currentLevel.id<12?' · Next level unlocked!':' · World Tour complete!');ui('status').textContent='FINISHED';}
 function rankOfPlayer(){return 1+botState.filter(b=>b.distance>state.distance).length;}
 function updateResults(){
@@ -219,6 +270,7 @@ function updateResults(){
  ui('result-time').textContent=formatTime(state.time);
  ui('result-track').textContent=currentLevel.name;
  ui('result-car').textContent=selectedCar.name;
+ ui('results-message').textContent+=' · Vehicle condition '+Math.max(0,100-state.damage)+'%';
 }
 function formatTime(t){const m=Math.floor(t/60),s=Math.floor(t%60),ms=Math.floor((t%1)*1000);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(ms).padStart(3,'0');}
 function update(dt){
@@ -229,6 +281,9 @@ function update(dt){
   if(state.hand)state.speed-=24*dt;
   state.speed=THREE.MathUtils.clamp(state.speed,0,selectedCar.top/3.6);
   state.lane=THREE.MathUtils.clamp(state.lane+state.steer*dt*(state.hand?selectedCar.handling*1.8:selectedCar.handling),-4.5,4.5);
+  if(state.damage>0)state.speed=Math.max(0,state.speed-(state.damage*.012)*dt);
+  if(challengeMode==='survival'&&state.damage>=75){state.speed=Math.min(state.speed,16);}
+
   if(Math.abs(state.lane)>roadWidth*.31)state.speed=Math.max(0,state.speed-(16/currentLevel.grip)*dt);
   // Keep player near the racing line; steering changes angular travel speed.
   state.distance+=(state.speed/3.6)*dt;
@@ -236,6 +291,10 @@ function update(dt){
   const p=positionOnTrack(state.distance,state.lane);
   player.position.set(p.x,0,p.z);player.rotation.y=p.t-state.steer*.12;
   botState.forEach((b,i)=>{b.distance+=(b.speed*dt);if(b.distance>=trackLength*totalLaps)b.distance=trackLength*totalLaps;placeCar(bots[i],b.distance,b.offset);});
+  checkCollisions(dt);
+  if(state.damage>=100){updateDamageHud();return;}
+  if(challengeMode==='traffic'||challengeMode==='obstacles')state.challengeScore+=dt;
+
   const lapNow=Math.min(totalLaps,Math.floor(state.distance/trackLength)+1);
   if(lapNow!==state.lap){state.lap=lapNow;toast('LAP '+lapNow);}
   ui('lap').innerHTML=Math.min(state.lap,totalLaps)+'<span> / '+totalLaps+'</span>';
@@ -276,6 +335,13 @@ function applySelectedCar(){scene.remove(player);player=makeCar(selectedCar.colo
 ui('level-btn').onclick=openLevels;ui('close-levels').onclick=()=>ui('level-screen').classList.add('hidden');ui('confirm-level').onclick=confirmLevel;ui('garage-btn').onclick=openGarage;ui('close-garage').onclick=closeGarage;ui('confirm-car').onclick=()=>{applySelectedCar();closeGarage();toast(selectedCar.name+' SELECTED');};
 ui('start-btn').onclick=()=>{applySelectedCar();start();};ui('resume-btn').onclick=pause;ui('pause-btn').onclick=pause;ui('restart-btn').onclick=reset;ui('again-btn').onclick=reset;
 ui('sound-btn').onclick=()=>toast('Engine audio is not available yet.');
+const challengeSelect=ui('challenge-mode');
+if(challengeSelect)challengeSelect.addEventListener('change',e=>{
+ challengeMode=e.target.value;
+ const names={grandprix:'GRAND PRIX · 3 RIVALS',traffic:'TRAFFIC DODGE · AVOID CARS',obstacles:'OBSTACLE COURSE · BARRELS',survival:'SURVIVAL · CAR CONDITION',timeattack:'TIME ATTACK · CHECKPOINTS'};
+ ui('challenge-label').textContent=names[challengeMode]||names.grandprix;
+ reset();toast('CHALLENGE: '+challengeMode.toUpperCase());
+});
 function closeUtilityScreens(){['level-screen','garage-screen','settings-screen','results-screen'].forEach(id=>ui(id).classList.add('hidden'));}
 function setActiveTab(tab){document.querySelectorAll('.game-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));}
 document.querySelectorAll('.game-tab').forEach(button=>button.addEventListener('click',()=>{
