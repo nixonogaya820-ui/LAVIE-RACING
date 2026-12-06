@@ -61,7 +61,11 @@ buildTrack(currentLevel);
 // Car builder: body, cabin, wheels and lights.
 function makeCar(color, accent=0xffffff, spec={}){
  const group=new THREE.Group(); const bodyMat=mat(color,.35,.25), glass= new THREE.MeshStandardMaterial({color:0x172638,roughness:.2,metalness:.3});
- const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.62,4.15),bodyMat);body.position.y=.72;body.castShadow=true;group.add(body);
+ const silhouette=new THREE.Shape();
+ silhouette.moveTo(-.42,-2.15);silhouette.lineTo(.42,-2.15);silhouette.lineTo(.72,-1.55);silhouette.lineTo(.91,-.45);silhouette.lineTo(.88,1.35);silhouette.lineTo(.62,2.02);silhouette.lineTo(-.62,2.02);silhouette.lineTo(-.88,1.35);silhouette.lineTo(-.91,-.45);silhouette.lineTo(-.72,-1.55);silhouette.closePath();
+ const bodyGeometry=new THREE.ExtrudeGeometry(silhouette,{depth:.48,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.07,bevelThickness:.07});
+ bodyGeometry.rotateX(-Math.PI/2);
+ const body=new THREE.Mesh(bodyGeometry,bodyMat);body.position.y=.48;body.castShadow=true;group.add(body);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(1.92,.18,1.25),bodyMat);hood.position.set(0,1.05,-1.18);group.add(hood);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.85),glass);cabin.position.set(0,1.27,.25);cabin.castShadow=true;group.add(cabin);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.42,.12,1.55),bodyMat);roof.position.set(0,1.66,.28);group.add(roof);
