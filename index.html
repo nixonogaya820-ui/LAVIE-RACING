@@ -22,7 +22,7 @@
   <script>
     if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   </script>
-  <script type="module" src="./game.js?v=20261206-fix1"></script>
+  <script type="module" src="./game.js?v=20261206-tabs1"></script>
 </head>
 <body>
   <main id="game-shell">
@@ -32,6 +32,13 @@
       <a class="brand" href="./"><span class="brand-mark">L</span><span>LAVIE <b>RACING</b><small>OWN THE TRACK</small></span></a>
       <div class="top-actions"><span id="network-status" class="network-status">ONLINE</span><button id="install-btn" class="install-btn" type="button">INSTALL APP</button><span class="live-dot"></span><span class="mode-label">SOLO GRAND PRIX</span><button id="sound-btn" class="icon-btn" aria-label="Toggle sound">♪</button><button id="pause-btn" class="icon-btn" aria-label="Pause">Ⅱ</button></div>
     </header>
+    <nav class="game-tabs" aria-label="Game navigation">
+      <button class="game-tab active" data-tab="race" type="button">RACE</button>
+      <button class="game-tab" data-tab="tracks" type="button">TRACKS</button>
+      <button class="game-tab" data-tab="garage" type="button">GARAGE</button>
+      <button class="game-tab" data-tab="settings" type="button">SETTINGS</button>
+      <button class="game-tab" data-tab="results" type="button">RESULTS</button>
+    </nav>
     <section class="race-hud">
       <div class="hud-left">
         <div class="hud-card"><span class="eyebrow">LAP</span><strong id="lap">1<span> / 3</span></strong></div>
@@ -59,6 +66,8 @@
       </div>
     </section>
     <section id="level-screen" class="screen hidden"><div class="garage-panel"><div class="garage-heading"><div><div class="overline">LAVIE WORLD TOUR</div><h2>CHOOSE YOUR ROUTE</h2><p>12 levels · different roads · rising difficulty.</p></div><button id="close-levels" class="close-garage">×</button></div><div id="level-grid" class="level-grid"></div><div class="garage-footer"><div id="level-selected" class="garage-selected">LEVEL 1 · COASTLINE CIRCUIT</div><button id="confirm-level" class="primary-btn">CONFIRM ROUTE →</button></div></div></section><section id="garage-screen" class="screen hidden"><div class="garage-panel"><div class="garage-heading"><div><div class="overline">LAVIE MOTORSPORT</div><h2>THE GARAGE</h2><p>Choose your machine. Each car has its own performance setup.</p></div><button id="close-garage" class="close-garage">×</button></div><div id="garage-grid" class="garage-grid"></div><div class="garage-footer"><div id="garage-selected" class="garage-selected">APEX GT · SUPERCAR</div><button id="confirm-car" class="primary-btn">CONFIRM CAR →</button></div></div></section>
+    <section id="settings-screen" class="screen hidden"><div class="garage-panel utility-panel"><div class="garage-heading"><div><div class="overline">RACE CONFIGURATION</div><h2>SETTINGS</h2><p>Adjust the game display for your device.</p></div><button id="close-settings" class="close-garage" type="button">×</button></div><div class="settings-grid"><label class="setting-row">GRAPHICS QUALITY<select id="graphics-quality"><option value="low">LOW · BETTER PERFORMANCE</option><option value="medium" selected>MEDIUM · BALANCED</option><option value="high">HIGH · BETTER DETAIL</option></select></label><div class="setting-row"><b>DRIVING CONTROLS</b><p>Laptop: W / A / S / D or arrow keys. Space = handbrake. P = pause.</p><p>Phone: use the on-screen steering, GO and BRAKE controls.</p></div><div class="setting-row"><b>GAME MODE</b><p>Solo race against 3 AI opponents. Your car is player-controlled.</p></div></div><div class="garage-footer"><span class="garage-selected">SETTINGS APPLY IMMEDIATELY</span><button id="settings-done" class="primary-btn" type="button">DONE →</button></div></div></section>
+    <section id="results-screen" class="screen hidden"><div class="garage-panel utility-panel"><div class="garage-heading"><div><div class="overline">LAVIE MOTORSPORT</div><h2>RACE RESULTS</h2><p id="results-message">Complete a race to see your results here.</p></div><button id="close-results" class="close-garage" type="button">×</button></div><div class="results-grid"><div><small>POSITION</small><strong id="result-position">—</strong></div><div><small>TIME</small><strong id="result-time">—</strong></div><div><small>TRACK</small><strong id="result-track">—</strong></div><div><small>CAR</small><strong id="result-car">—</strong></div></div><div class="garage-footer"><span class="garage-selected">YOUR RACE RECORD</span><button id="results-race" class="primary-btn" type="button">BACK TO RACE →</button></div></div></section>
     <section id="pause-screen" class="screen hidden">
       <div class="screen-card compact"><div class="overline">RACE PAUSED</div><h2>TAKE A BREATHER.</h2><button id="resume-btn" class="primary-btn">RESUME RACE →</button></div>
     </section>
