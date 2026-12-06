@@ -264,6 +264,9 @@ carAssetPromise.then(()=>{
 let totalLaps=currentLevel.laps;
 const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false,damage:0,nitro:100,boosting:false,challengeScore:0,checkpoint:0,impactCooldown:0,cameraShake:0};
 let challengeMode='grandprix';
+let difficulty='extreme';
+const difficultyScale={hard:1.12,extreme:1.28,insane:1.43};
+function aiSpeedMultiplier(){return difficultyScale[difficulty]||1.28;}
 const impactEffects=[];
 const damageMarks=[];
 function syncChallengeProps(){
@@ -320,7 +323,7 @@ function checkCollisions(dt){
  }
  impactEffects.forEach((fx,i)=>{fx.life-=dt;fx.object.position.y+=dt*.65;fx.object.scale.multiplyScalar(1+dt*.45);fx.object.children.forEach(p=>{p.material.opacity=Math.max(0,fx.life);});if(fx.life<=0){scene.remove(fx.object);impactEffects.splice(i,1);}});
 }
-const botState=bots.map((_,i)=>({distance:10+i*5,speed:currentLevel.ai+i*2.2,offset:(i-1)*2.5}));
+const botState=bots.map((_,i)=>({distance:10+i*5,speed:currentLevel.ai*aiSpeedMultiplier()+i*2.2,offset:(i-1)*2.5,personality:['aggressive','tactical','defensive'][i],changeTimer:0}));
 const ui=id=>document.getElementById(id);
 function positionOnTrack(distance,offset=0){
  const u=((distance%trackLength)+trackLength)%trackLength/trackLength;
@@ -331,7 +334,7 @@ function placeCar(car,distance,offset=0){const p=positionOnTrack(distance,offset
 function toast(s){const el=ui('toast');el.textContent=s;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1700);}
 function start(){if(state.finished)reset();totalLaps=currentLevel.laps;state.running=true;state.paused=false;ui('start-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('status').textContent='RACE IN PROGRESS';state.last=performance.now();}
 function pause(){if(!state.running||state.finished)return;state.paused=!state.paused;ui('pause-screen').classList.toggle('hidden',!state.paused);ui('status').textContent=state.paused?'PAUSED':'RACE IN PROGRESS';state.last=performance.now();}
-function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.lap=1;state.time=0;state.damage=0;state.nitro=100;state.boosting=false;state.cameraShake=0;state.challengeScore=0;state.checkpoint=0;state.impactCooldown=0;damageMarks.forEach(mark=>{if(mark.parent)mark.parent.remove(mark);});damageMarks.length=0;updateDamageHud();updateNitroHud();trackGroup.children.forEach(o=>{if(o.userData.isChallengeObstacle){o.userData.hit=false;o.visible=true;}});botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=currentLevel.ai+i*2.2;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / '+totalLaps+'</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
+function reset(){state.running=false;state.paused=false;state.finished=false;state.speed=0;state.lane=0;state.distance=0;state.lap=1;state.time=0;state.damage=0;state.nitro=100;state.boosting=false;state.cameraShake=0;state.challengeScore=0;state.checkpoint=0;state.impactCooldown=0;damageMarks.forEach(mark=>{if(mark.parent)mark.parent.remove(mark);});damageMarks.length=0;updateDamageHud();updateNitroHud();trackGroup.children.forEach(o=>{if(o.userData.isChallengeObstacle){o.userData.hit=false;o.visible=true;}});botState.forEach((b,i)=>{b.distance=10+i*5;b.speed=currentLevel.ai*aiSpeedMultiplier()+i*2.2;b.offset=(i-1)*2.5;b.targetOffset=b.offset;b.changeTimer=0;});placeCar(player,0);botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));ui('lap').innerHTML='1<span> / '+totalLaps+'</span>';ui('position').innerHTML='1<span> / 4</span>';ui('timer').textContent='00:00.000';ui('speed').textContent='000';ui('gear').textContent='1';ui('finish-screen').classList.add('hidden');ui('pause-screen').classList.add('hidden');ui('start-screen').classList.remove('hidden');ui('status').textContent='READY TO RACE';}
 function finish(){state.finished=true;state.running=false;updateResults();if(currentLevel.id>=unlockedLevel()&&currentLevel.id<12)localStorage.setItem('lavieUnlockedLevel',String(currentLevel.id+1));ui('finish-screen').classList.remove('hidden');const rank=rankOfPlayer();ui('finish-title').textContent=rank===1?'YOU WIN!':'RACE COMPLETE';ui('finish-copy').textContent='Finished in '+formatTime(state.time)+' · Position '+rank+' of 4'+(currentLevel.id<12?' · Next level unlocked!':' · World Tour complete!');ui('status').textContent='FINISHED';}
 function rankOfPlayer(){return 1+botState.filter(b=>b.distance>state.distance).length;}
 function updateResults(){
@@ -365,9 +368,17 @@ function update(dt){
   const p=positionOnTrack(state.distance,state.lane);
   player.position.set(p.x,0,p.z);player.rotation.y=p.t-state.steer*.12;
   botState.forEach((b,i)=>{
-   b.distance+=(b.speed*dt);if(b.distance>=trackLength*totalLaps)b.distance=trackLength*totalLaps;
-   const weave=Math.sin(state.time*(.75+i*.13)+i*2.1)*.65;
-   b.offset=THREE.MathUtils.clamp((i-1)*2.7+weave,-roadWidth*.29,roadWidth*.29);
+   const playerGap=state.distance-b.distance;
+   const base=currentLevel.ai*aiSpeedMultiplier()+i*2.2;
+   const catchUp=playerGap>18?Math.min(9,playerGap*.035):playerGap< -24?-Math.min(5,Math.abs(playerGap)*.018):0;
+   const aggression=b.personality==='aggressive'?1.08:b.personality==='tactical'?1.035:.99;
+   const targetSpeed=(base+catchUp)*aggression;
+   b.speed=THREE.MathUtils.lerp(b.speed,targetSpeed,Math.min(1,dt*(b.personality==='aggressive'?1.8:1.25)));
+   b.distance+=b.speed*dt;if(b.distance>=trackLength*totalLaps)b.distance=trackLength*totalLaps;
+   b.changeTimer-=dt;
+   if(b.changeTimer<=0){b.changeTimer=1.1+i*.55;const laneChoice=b.personality==='aggressive'?Math.sign(state.lane||1)*-.55:b.personality==='tactical'?Math.sign(state.lane||-1)*.8:Math.sin(state.time+i*2)*.45;b.targetOffset=(i-1)*2.65+laneChoice;}
+   const weave=Math.sin(state.time*(.9+i*.17)+i*2.1)*.42;
+   b.offset=THREE.MathUtils.clamp(THREE.MathUtils.lerp(b.offset,b.targetOffset??(i-1)*2.7,.035)+weave,-roadWidth*.31,roadWidth*.31);
    placeCar(bots[i],b.distance,b.offset);
   });
   checkCollisions(dt);
@@ -399,7 +410,7 @@ if(nitroButton){nitroButton.addEventListener('pointerdown',e=>{e.preventDefault(
 let selectedLevel=currentLevel;
 function renderLevels(){const grid=ui('level-grid');grid.innerHTML='';const unlocked=unlockedLevel();trackLevels.forEach(level=>{const locked=level.id>unlocked,card=document.createElement('button');card.className='level-option'+(selectedLevel.id===level.id?' active':'')+(locked?' locked':'');card.disabled=locked;card.innerHTML='<span class="level-number">LEVEL '+String(level.id).padStart(2,'0')+'</span><strong>'+level.name+'</strong><small>'+level.road+' · '+level.laps+' laps</small><p>'+level.desc+'</p><b class="level-difficulty">DIFFICULTY '+level.id+'/12</b>'+(locked?'<span class="lock-label">LOCKED</span>':'');card.onclick=()=>{selectedLevel=level;renderLevels();};grid.appendChild(card);});ui('level-selected').textContent='LEVEL '+selectedLevel.id+' · '+selectedLevel.name;}
 function openLevels(){selectedLevel=currentLevel;renderLevels();ui('level-screen').classList.remove('hidden');}
-function confirmLevel(){buildTrack(selectedLevel);totalLaps=currentLevel.laps;state.distance=0;state.lap=1;state.lane=0;state.speed=0;botState.forEach((bot,i)=>{bot.distance=10+i*5;bot.speed=currentLevel.ai+i*2.2;bot.offset=(i-1)*2.5;});placeCar(player,0);botState.forEach((bot,i)=>placeCar(bots[i],bot.distance,bot.offset));const label=document.querySelector('.track-label');if(label)label.innerHTML='<span class="track-line"></span><span>'+currentLevel.name+'</span><span class="track-line"></span>';ui('selected-level-label').textContent='LEVEL '+currentLevel.id+' · '+currentLevel.name;ui('level-screen').classList.add('hidden');reset();}
+function confirmLevel(){buildTrack(selectedLevel);totalLaps=currentLevel.laps;state.distance=0;state.lap=1;state.lane=0;state.speed=0;botState.forEach((bot,i)=>{bot.distance=10+i*5;bot.speed=currentLevel.ai*aiSpeedMultiplier()+i*2.2;bot.offset=(i-1)*2.5;bot.targetOffset=bot.offset;bot.changeTimer=0;});placeCar(player,0);botState.forEach((bot,i)=>placeCar(bots[i],bot.distance,bot.offset));const label=document.querySelector('.track-label');if(label)label.innerHTML='<span class="track-line"></span><span>'+currentLevel.name+'</span><span class="track-line"></span>';ui('selected-level-label').textContent='LEVEL '+currentLevel.id+' · '+currentLevel.name;ui('level-screen').classList.add('hidden');reset();}
 function renderGarage(){
  const grid=ui('garage-grid');grid.innerHTML='';
  carCatalog.forEach(car=>{
@@ -417,6 +428,8 @@ ui('level-btn').onclick=openLevels;ui('close-levels').onclick=()=>ui('level-scre
 ui('start-btn').onclick=()=>{applySelectedCar();start();};ui('resume-btn').onclick=pause;ui('pause-btn').onclick=pause;ui('restart-btn').onclick=reset;ui('again-btn').onclick=reset;
 ui('sound-btn').onclick=()=>toast('Engine audio is not available yet.');
 updateNitroHud();
+const difficultySelect=ui('difficulty-mode');
+if(difficultySelect){difficultySelect.value=difficulty;difficultySelect.addEventListener('change',e=>{difficulty=e.target.value;reset();toast('AI DIFFICULTY: '+difficulty.toUpperCase());});}
 const challengeSelect=ui('challenge-mode');
 if(challengeSelect)challengeSelect.addEventListener('change',e=>{
  challengeMode=e.target.value;
