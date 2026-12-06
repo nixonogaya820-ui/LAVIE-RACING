@@ -125,6 +125,8 @@
 /* Keep menu controls usable, but never replace the 3D race with a fake 2D screen. */
 (() => {
   const $ = id => document.getElementById(id);
+  // Always expose the track/car selection screen on first load, including engine failures.
+  $("start-screen")?.classList.remove("hidden");
   const levels = [
     ["COASTLINE CIRCUIT","Coastal highway"],["DOWNTOWN RUSH","City streets"],["RED DUNE RUN","Desert route"],
     ["PINE SHADOW","Forest road"],["ALPINE PASS","Mountain pass"],["NEON NIGHT","Night city"],
@@ -151,8 +153,8 @@
     if(window.__lavieGameReady)return;
     const toast=$("toast");if(toast){toast.textContent="3D ENGINE DID NOT LOAD. Refresh the page while online.";toast.classList.add("show");}
   },true);
-  window.addEventListener("error",e=>{const toast=$("toast");if(toast){toast.textContent="3D ENGINE ERROR: "+(e.message||"Could not start");toast.classList.add("show");}});
-  window.addEventListener("unhandledrejection",e=>{const toast=$("toast");if(toast){toast.textContent="3D ENGINE ERROR: "+String(e.reason||"Could not start");toast.classList.add("show");}});
+  window.addEventListener("error",e=>{ $("start-screen")?.classList.remove("hidden"); const toast=$("toast");if(toast){toast.textContent="3D ENGINE ERROR: "+(e.message||"Could not start");toast.classList.add("show");}});
+  window.addEventListener("unhandledrejection",e=>{ $("start-screen")?.classList.remove("hidden"); const toast=$("toast");if(toast){toast.textContent="3D ENGINE ERROR: "+String(e.reason||"Could not start");toast.classList.add("show");}});
 })();
 </script>
 </body>
