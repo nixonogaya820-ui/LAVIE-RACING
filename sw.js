@@ -1,5 +1,12 @@
-const CACHE_NAME = "lavie-racing-v7";
+const CACHE_NAME = "lavie-racing-v9";
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js";
+const GLTF_LOADER_URL = "https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/loaders/GLTFLoader.js";
+const MODEL_URLS = [
+ "https://cdn.mint.gg/owned-artifacts/acc954efb46bff72fba0f3f1135e5a658b6bce6c5882ff1c2259c78f5ab1bfe4",
+ "https://cdn.mint.gg/owned-artifacts/a48562173ee793d79703636cb0ccc623ae9b75bd3299837797fbad45f7dc6946",
+ "https://cdn.mint.gg/owned-artifacts/ae7f89e79ee0f1ac526fe373eaf9c452a6e4840aebdeeca741fa8aac7dd50947",
+ "https://cdn.mint.gg/owned-artifacts/976c83fc5cb1b2fa07eb22a3b938efe95ad8bdb77c5e1650950ce33d3a4da6d6"
+];
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -18,7 +25,7 @@ self.addEventListener("install", event => {
         if (response.ok) await cache.put(path, response);
       } catch (_) {}
     }
-    // Cache the 3D engine during the first online visit so the game can boot offline.
+    // Cache the Three.js engine and GLTF loader during the first online visit.\n    try { const response = await fetch(GLTF_LOADER_URL, { mode: "cors", cache: "reload" }); if (response.ok && response.type !== "opaque") await cache.put(GLTF_LOADER_URL, response); } catch (_) {}\n    // Cache the CC0 vehicle models so solo racing can work offline after setup.\n    await Promise.all(MODEL_URLS.map(async url => { try { const response = await fetch(url, { mode: "cors", cache: "reload" }); if (response.ok && response.type !== "opaque") await cache.put(url, response); } catch (_) {} }));\n    // Cache the 3D engine during the first online visit so the game can boot offline.
     try {
       const response = await fetch(THREE_URL, { mode: "cors", cache: "reload" });
       if (response.ok && response.type !== "opaque") await cache.put(THREE_URL, response);
@@ -68,7 +75,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (url.href === THREE_URL) {
+  if (url.href === THREE_URL || url.href === GLTF_LOADER_URL || MODEL_URLS.includes(url.href)) {
     event.respondWith((async () => {
       const cached = await caches.match(THREE_URL);
       if (cached) return cached;
