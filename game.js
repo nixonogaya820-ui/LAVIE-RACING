@@ -508,8 +508,23 @@ function update(dt){
   const projected=projectToTrack(player.position.x,player.position.z,state.distance);
   state.distance=Math.max(0,projected.distance);
   state.lane=projected.lane;
-  if(Math.abs(state.lane)>roadWidth/2-0.65)state.speed=Math.max(0,state.speed-22*dt/currentLevel.grip);
-  if(Math.abs(state.lane)>roadWidth/2+2.5)state.speed=Math.max(0,state.speed-35*dt);
+  // Keep the vehicle physically on the circuit: off-road momentum must not
+  // carry it endlessly away from the track.
+  const roadLimit=roadWidth/2-1.05;
+  if(Math.abs(state.lane)>roadLimit){
+   const side=Math.sign(state.lane)||1;
+   const edge=positionOnTrack(state.distance,side*roadLimit);
+   player.position.x=edge.x;
+   player.position.z=edge.z;
+   state.lane=side*roadLimit;
+   state.speed=Math.max(0,state.speed-48*dt/currentLevel.grip);
+   const targetHeading=edge.t;
+   const angleDelta=Math.atan2(Math.sin(targetHeading-state.heading),Math.cos(targetHeading-state.heading));
+   state.heading+=angleDelta*Math.min(1,dt*2.8);
+   player.rotation.y=state.heading;
+  }else if(Math.abs(state.lane)>roadWidth*.31){
+   state.speed=Math.max(0,state.speed-16*dt/currentLevel.grip);
+  }
   botState.forEach((b,i)=>{
    const playerGap=state.distance-b.distance;
    const base=currentLevel.ai*aiSpeedMultiplier()+i*2.2;
