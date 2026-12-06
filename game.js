@@ -79,7 +79,7 @@ function buildTrack(level){
   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
  const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
- const roadMaterial=new THREE.MeshStandardMaterial({color:0xb9b9b9,map:asphaltTexture,roughness:.98,metalness:0,side:THREE.DoubleSide});
+ const roadMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltTexture,roughness:.98,metalness:0,side:THREE.DoubleSide});
  const road=new THREE.Mesh(roadGeo,roadMaterial);road.rotation.x=0;road.receiveShadow=true;trackGroup.add(road);
  const lineMat=mat(0xf0eee2,.7),edgeMat=mat(0xfff6d5,.7);
  function ribbon(offset,width,y,material){
@@ -97,6 +97,16 @@ function buildTrack(level){
  // Start/finish stripe across the full road.
  const startP=trackCurve.getPointAt(0),startT=trackCurve.getTangentAt(0),startN=new THREE.Vector3(-startT.z,0,startT.x).normalize();
  for(let i=0;i<12;i++){const tile=new THREE.Mesh(new THREE.BoxGeometry(roadWidth/12,.045,1.1),mat(i%2?0x17191e:0xf5f5f1));tile.position.set(startP.x+startN.x*(-half+(i+.5)*roadWidth/12),.13,startP.z+startN.z*(-half+(i+.5)*roadWidth/12));tile.rotation.y=Math.atan2(startT.x,startT.z);trackGroup.add(tile);}
+ // Red and white racing kerbs on both road edges.
+ const curbRed=mat(0xd92335,.72),curbWhite=mat(0xf4f4f1,.72);
+ for(let i=0;i<segments;i+=2){
+  const u=(i+.5)/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+  for(const side of [-1,1]){
+   const curb=new THREE.Mesh(new THREE.BoxGeometry(.72,.12,1.35),Math.floor(i/2)%2?curbRed:curbWhite);
+   curb.position.set(p.x+n.x*(half-.12)*side,.12,p.z+n.z*(half-.12)*side);
+   curb.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(curb);
+  }
+ }
  // Safety barriers following the bends.
  const barrierMat=mat(level.id===6?0x7768d8:0xd6d9df,.55,.35);
  for(let i=0;i<segments;i+=3){const u=i/segments,p=trackCurve.getPointAt(u),t=trackCurve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
@@ -142,6 +152,8 @@ async function loadCarModel(key,url){
  const length=Math.max(size.x,size.z),scale=4.25/length;
  model.scale.setScalar(scale);
  const scaledBox=new THREE.Box3().setFromObject(model);
+ model.position.x-=(scaledBox.min.x+scaledBox.max.x)/2;
+ model.position.z-=(scaledBox.min.z+scaledBox.max.z)/2;
  model.position.y-=scaledBox.min.y;
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.22,o.material.roughness??.5);}}});
  loadedCarModels[key]=model;
@@ -149,10 +161,19 @@ async function loadCarModel(key,url){
  return model;
 }
 const carAssetPromise=Promise.all(Object.entries(carModelUrls).map(([key,url])=>loadCarModel(key,url).catch(err=>{console.error('Car model failed:',key,err);return null;})));
+function attachCarModel(group,key){
+ const source=loadedCarModels[key]||loadedCarModels.player;
+ if(!source)return false;
+ group.clear();
+ const model=source.clone(true);
+ model.rotation.y=Math.PI;
+ group.add(model);
+ group.userData.modelReady=true;
+ return true;
+}
 function makeCar(color,accent=0xffffff,spec={}){
- const group=new THREE.Group();group.userData.assetKey=spec.assetKey||'player';
- const model=loadedCarModels[group.userData.assetKey]||loadedCarModels.player;
- if(model){group.add(model.clone(true));}
+ const group=new THREE.Group();
+ group.userData.assetKey=spec.assetKey||'player';
  return group;
 }
 const carCatalog=[
@@ -167,7 +188,13 @@ const carCatalog=[
 ];
 let selectedCar=carCatalog[0];
 let player=makeCar(selectedCar.color,selectedCar.accent,selectedCar);scene.add(player);
-const bots=[makeCar(0xff477e,0xffffff),makeCar(0x42a5ff,0xffffff),makeCar(0xffa23b,0x252525)];bots.forEach(b=>scene.add(b));
+const bots=[makeCar(0xff477e,0xffffff,{assetKey:'red'}),makeCar(0x42a5ff,0xffffff,{assetKey:'blue'}),makeCar(0xffa23b,0x252525,{assetKey:'black'})];bots.forEach(b=>scene.add(b));
+carAssetPromise.then(()=>{
+ attachCarModel(player,selectedCar.assetKey||'player');
+ bots.forEach((bot,i)=>attachCarModel(bot,['red','blue','black'][i]));
+ placeCar(player,state.distance,state.lane);
+ botState.forEach((b,i)=>placeCar(bots[i],b.distance,b.offset));
+}).catch(err=>console.error('Vehicle setup failed:',err));
 
 let totalLaps=currentLevel.laps;
 const state={running:false,paused:false,finished:false,speed:0,lane:0,distance:0,lap:1,time:0,last:0,steer:0,gas:false,brake:false,hand:false};
