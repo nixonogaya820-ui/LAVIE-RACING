@@ -1,47 +1,45 @@
 # LAVIE RACING
 
-**A lightweight 3D browser racing game.** Race solo against AI drivers, learn the circuit, and build toward online races with friends.
+**A lightweight 3D browser racing game.** Play solo against AI drivers in a 3-lap circuit race.
 
-## Play locally
+## Play online
 
-This is a static web app. You do not need Node.js or a build step.
+**Live website:** https://lavie-racing.pages.dev
 
-1. Open the repository on GitHub.
-2. Open `index.html`.
-3. Use GitHub Pages to publish the site (Settings → Pages → Deploy from a branch → `main` → `/ (root)`).
-4. Open the published URL in a modern browser.
-
-For local testing, serve the folder with any static HTTP server. Opening `index.html` directly may block browser module imports.
+The site is hosted on Cloudflare Pages and deploys automatically when changes are pushed to the `main` branch.
 
 ## Controls
 
 - **W / ↑** accelerate
-- **S / ↓** brake / reverse
+- **S / ↓** brake
 - **A / ←** steer left
 - **D / →** steer right
 - **Space** handbrake
 - **P** pause / resume
-- **R** restart race
+- **R** restart
 
-Mobile/tablet: use the on-screen steering, accelerator and brake controls.
+On touchscreens, use the on-screen steering, accelerator and brake buttons.
 
-## Current build
+## Current features
 
-- 3D circuit and cars (Three.js)
-- Solo race against AI drivers
-- Lap counter, race timer, speed display and position
-- Keyboard and touch controls
-- Responsive interface
+- Three-dimensional oval circuit and player car
+- Three AI opponents for solo races
+- Three-lap race, timer, speed, gear and position HUD
+- Keyboard and touchscreen controls
+- Pause, restart and finish screens
+- Reduced graphics workload for lower-powered devices
+- No account or payment required for solo play
 
-## Multiplayer roadmap
+## Multiplayer status
 
-Online rooms for 2–8 players, synchronized racing, text chat and voice chat require a real-time server/signalling service. Those features are not represented as live until the backend is connected and tested. The current build is the playable solo foundation.
+Online rooms, synchronized 2–8 player racing, text chat and voice chat are **not implemented yet**. They need a real-time multiplayer backend and must be tested before being advertised as available.
 
 ## Technology
 
 - HTML, CSS and JavaScript modules
-- Three.js via jsDelivr CDN
-- No account, payment or API key required for solo play
+- Three.js loaded from jsDelivr
+- Cloudflare Pages hosting
+- No build command required
 
 ## Project
 
