@@ -67,7 +67,7 @@ function buildTrack(level){
   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
  const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
- const road=new THREE.Mesh(roadGeo,mat(level.roadColor,.94));road.rotation.x=0;road.receiveShadow=true;trackGroup.add(road);
+ const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:level.roadColor,roughness:.94,side:THREE.DoubleSide}));road.rotation.x=0;road.receiveShadow=true;trackGroup.add(road);
  const lineMat=mat(0xf0eee2,.7),edgeMat=mat(0xfff6d5,.7);
  function ribbon(offset,width,y,material){
   const v=[],idx=[];
