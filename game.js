@@ -32,12 +32,9 @@ function ball(parent,x,y,z,r,m){return mesh(parent,new THREE.SphereGeometry(r,16
 // A visible, continuous stone causeway: three playable lanes, raised borders and water below.
 const ground=mesh(scene,new THREE.PlaneGeometry(260,300),mat(0x244c32),0,-1.25,-105);ground.rotation.x=-Math.PI/2;
 const road=new THREE.Group();scene.add(road);
-for(let i=0;i<18;i++){
- const z=12-i*16;
- const tile=box(road,0,-.12,z,7.3,.34,15.7,pathMat);
- for(let x of [-3.82,3.82])box(road,x,.02,z,.32,.48,15.7,edgeMat);
- for(let x of [-1.08,1.08])box(road,x,.055,z,.035,.025,15.3,mat(0xc9b99b));
-}
+let roadSpawn=-276;const roadTiles=[];
+function makeRoadTile(z){const g=new THREE.Group();g.position.z=z;box(g,0,-.12,0,7.3,.34,15.7,pathMat);for(let x of [-3.82,3.82])box(g,x,.02,0,.32,.48,15.7,edgeMat);for(let x of [-1.08,1.08])box(g,x,.055,0,.035,.025,15.3,mat(0xc9b99b));road.add(g);roadTiles.push(g)}
+for(let i=0;i<18;i++)makeRoadTile(12-i*16);
 const river=mesh(scene,new THREE.PlaneGeometry(220,300),water,0,-.95,-105);river.rotation.x=-Math.PI/2;
 const worldObjects=[],lanes=[-2.15,0,2.15];
 function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);cyl(g,0,1.15,0,.2,.27,2.3,wood);for(let i=0;i<4;i++){const c=mesh(g,new THREE.ConeGeometry(1.2-i*.16,2,8),i%2?leaf:leaf2,0,2+i*.62,0);c.castShadow=true}world.add(g);worldObjects.push(g)}
@@ -82,9 +79,9 @@ cyl(chaser,0,1,0,.38,.42,1.4,mat(0x44352a));ball(chaser,0,1.9,0,.42,mat(0x30251f
 const items=[];let lane=1,speed=17,score=0,coins=0,elapsed=0,alive=false,paused=false,spawn=-18;
 function clearWorld(){for(const o of [...world.children])world.remove(o);for(const o of [...road.children])road.remove(o);items.length=0;worldObjects.length=0}
 function reset(){
- clearWorld();road.position.z=0;world.position.z=0;spawn=-18;
- // Rebuild a long visible stone path after every restart.
- for(let i=0;i<18;i++){const z=12-i*16;box(road,0,-.12,z,7.3,.34,15.7,pathMat);for(let x of [-3.82,3.82])box(road,x,.02,z,.32,.48,15.7,edgeMat);for(let x of [-1.08,1.08])box(road,x,.055,z,.035,.025,15.3,mat(0xc9b99b))}
+ clearWorld();for(const tile of [...roadTiles])road.remove(tile);roadTiles.length=0;road.position.z=0;world.position.z=0;roadSpawn=-276;spawn=-18;
+ // Rebuild the causeway on restart.
+ for(let i=0;i<18;i++)makeRoadTile(12-i*16)
  for(let i=0;i<9;i++){chunk(spawn);spawn-=30}
  lane=1;runner.position.set(0,0,3.1);runner.userData.vy=0;runner.userData.slide=0;score=coins=elapsed=0;speed=17;alive=true;paused=false;$('pause').textContent='Ⅱ';ui();
 }
@@ -107,6 +104,8 @@ function update(dt){
  const sliding=(runner.userData.slide||0)>0;runner.userData.slide=Math.max(0,(runner.userData.slide||0)-dt);body.scale.y=sliding?.68:1;body.position.y=sliding?-.3:0;
  const t=elapsed*11;legs.forEach((l,i)=>l.rotation.x=Math.sin(t+i*Math.PI)*.82);arms.forEach((a,i)=>a.rotation.x=Math.sin(t+i*Math.PI+Math.PI)*.65);
  world.position.z+=speed*dt;road.position.z+=speed*dt;
+ while(roadSpawn+road.position.z>-260){makeRoadTile(roadSpawn);roadSpawn-=16}
+ for(let i=roadTiles.length-1;i>=0;i--){if(roadTiles[i].position.z+road.position.z>24){road.remove(roadTiles[i]);roadTiles.splice(i,1)}}
  for(const o of items){const z=o.mesh.position.z+world.position.z;if(z>1.7&&!o.hit&&Math.abs(o.mesh.position.x-runner.position.x)<1.05){if(o.type==='coin'){o.hit=true;coins++;world.remove(o.mesh)}else if(z<3.8){const jumpSafe=runner.position.y>.82&&['log','fire','gap'].includes(o.type),slideSafe=sliding&&o.type==='arch';if(!jumpSafe&&!slideSafe){o.hit=true;finish();break}}}}
  for(let i=items.length-1;i>=0;i--)if(items[i].hit||items[i].mesh.position.z+world.position.z>14){world.remove(items[i].mesh);items.splice(i,1)}
  for(let i=worldObjects.length-1;i>=0;i--)if(worldObjects[i].position.z+world.position.z>18){world.remove(worldObjects[i]);worldObjects.splice(i,1)}
