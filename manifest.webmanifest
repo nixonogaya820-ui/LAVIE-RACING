@@ -1,16 +1,24 @@
 {
   "id": "./",
-  "name": "LAVIE RACING",
-  "short_name": "LAVIE RACING",
-  "description": "3D racing game with solo AI races and offline play.",
+  "name": "LAVIE RUN",
+  "short_name": "LAVIE RUN",
+  "description": "3D endless runner through jungle temples, flooded ruins and ancient paths.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
-  "background_color": "#090b13",
-  "theme_color": "#090b13",
-  "categories": ["games", "entertainment"],
+  "orientation": "portrait",
+  "background_color": "#08140e",
+  "theme_color": "#07140f",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "icons": [
-    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
